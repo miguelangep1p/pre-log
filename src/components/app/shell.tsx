@@ -4,31 +4,12 @@ import { usePathname, useRouter } from 'expo-router';
 
 import { useSession } from '@/providers/session-provider';
 
-const navGroups = [
-  {
-    title: 'Principal',
-    items: [
-      { href: '/dashboard', label: 'Dashboard Global', short: 'Dashboard' },
-      { href: '/uploads', label: 'Carga de Datos', short: 'Carga' },
-    ],
-  },
-  {
-    title: 'Analisis Predictivo',
-    items: [
-      { href: '/late-delivery', label: 'Riesgo de Entrega', short: 'Entrega' },
-      { href: '/financial-impact', label: 'Impacto Financiero', short: 'Finanzas' },
-      { href: '/customer-deterioration', label: 'Deterioro del Cliente', short: 'Clientes' },
-      { href: '/alerts-analytics', label: 'Analisis de Alertas', short: 'Alertas +' },
-    ],
-  },
-  {
-    title: 'Automatizacion',
-    items: [
-      { href: '/automation', label: 'Automatizacion ETL', short: 'ETL' },
-      { href: '/alerts', label: 'Gestion de Alertas', short: 'Gestion' },
-      { href: '/alert-log', label: 'Bitacora de Alertas', short: 'Bitacora' },
-    ],
-  },
+const navItems = [
+  { href: '/dashboard', label: 'Dashboard Global', short: 'Dashboard' },
+  { href: '/uploads', label: 'Carga de Datos', short: 'Uploads' },
+  { href: '/late-delivery', label: 'Riesgo de Entrega', short: 'Entrega' },
+  { href: '/financial-impact', label: 'Impacto Financiero', short: 'Finanzas' },
+  { href: '/customer-deterioration', label: 'Deterioro del Cliente', short: 'Clientes' },
 ];
 
 export function AppShell({ children }: PropsWithChildren) {
@@ -50,28 +31,21 @@ export function AppShell({ children }: PropsWithChildren) {
         </View>
       </View>
 
-      <View style={styles.navGroups}>
-        {navGroups.map((group) => (
-          <View key={group.title} style={styles.navGroup}>
-            {isDesktop ? <Text style={styles.navGroupTitle}>{group.title}</Text> : null}
-            <View style={[styles.navList, !isDesktop && styles.navListCompact]}>
-              {group.items.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Pressable
-                    key={item.href}
-                    onPress={() => router.replace(item.href as never)}
-                    style={[styles.navItem, active && styles.navItemActive]}>
-                    <View style={[styles.navIndicator, active && styles.navIndicatorActive]} />
-                    <Text style={[styles.navLabel, active && styles.navLabelActive]}>
-                      {isDesktop ? item.label : item.short}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ))}
+      <View style={[styles.navList, !isDesktop && styles.navListCompact]}>
+        {navItems.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Pressable
+              key={item.href}
+              onPress={() => router.replace(item.href as never)}
+              style={[styles.navItem, active && styles.navItemActive]}>
+              <View style={[styles.navIndicator, active && styles.navIndicatorActive]} />
+              <Text style={[styles.navLabel, active && styles.navLabelActive]}>
+                {isDesktop ? item.label : item.short}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       <View style={styles.footerBlock}>
@@ -180,20 +154,6 @@ const styles = StyleSheet.create({
   },
   navList: {
     gap: 8,
-  },
-  navGroups: {
-    gap: 16,
-  },
-  navGroup: {
-    gap: 8,
-  },
-  navGroupTitle: {
-    color: '#94a3b8',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    paddingHorizontal: 4,
   },
   navListCompact: {
     flexDirection: 'row',

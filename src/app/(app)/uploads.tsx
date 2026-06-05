@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Button, Card, CardTitle, DataTable, EmptyState, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-import { datasetsApi } from '@/api/datasets/client';
+import { api, uploadDataset } from '@/lib/api';
 import { useSession } from '@/providers/session-provider';
 import { DatasetMetadata, DatasetValidationResult, UploadManifestEntry } from '@/types/contracts';
 
@@ -38,11 +38,11 @@ export default function UploadsScreen() {
       setLoading(true);
       try {
         const [nextDataset, nextUploads] = await Promise.all([
-          datasetsApi.current(accessToken),
-          datasetsApi.uploads(accessToken),
+          api.currentDataset(accessToken),
+          api.uploads(accessToken),
         ]);
-        setDataset(nextDataset.data);
-        setUploads(nextUploads.data);
+        setDataset(nextDataset);
+        setUploads(nextUploads);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load uploads');
@@ -60,11 +60,11 @@ export default function UploadsScreen() {
     }
 
     const [nextDataset, nextUploads] = await Promise.all([
-      datasetsApi.current(accessToken),
-      datasetsApi.uploads(accessToken),
+      api.currentDataset(accessToken),
+      api.uploads(accessToken),
     ]);
-    setDataset(nextDataset.data);
-    setUploads(nextUploads.data);
+    setDataset(nextDataset);
+    setUploads(nextUploads);
   }
 
   async function submitUpload() {
@@ -74,8 +74,8 @@ export default function UploadsScreen() {
 
     setBusy(true);
     try {
-      const nextResult = await datasetsApi.upload(accessToken, { file: selectedFile });
-      setResult(nextResult.data);
+      const nextResult = await uploadDataset(selectedFile, accessToken);
+      setResult(nextResult);
       setError(null);
       await refresh();
     } catch (uploadError) {
