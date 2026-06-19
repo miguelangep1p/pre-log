@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Card, CardTitle, DataTable, EmptyState, FilterPill, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-import { api } from '@/lib/api';
+import { analyticsApi } from '@/api/analytics/client';
 import { useSession } from '@/providers/session-provider';
 import { FinancialImpactResponse } from '@/types/contracts';
 
@@ -21,8 +21,8 @@ export default function FinancialImpactScreen() {
 
       setLoading(true);
       try {
-        const next = await api.financialImpact(accessToken, { impact });
-        setResponse(next);
+        const next = await analyticsApi.financialImpact(accessToken, { impact });
+        setResponse(next.data);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load financial analytics');

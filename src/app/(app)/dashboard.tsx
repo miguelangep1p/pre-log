@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { PredictivePrioritizationCard } from '@/components/app/prediction/predictive-prioritization-card';
 import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-import { api } from '@/lib/api';
+import { analyticsApi } from '@/api/analytics/client';
+import { datasetsApi } from '@/api/datasets/client';
 import { useSession } from '@/providers/session-provider';
-import { DashboardResponse, DatasetMetadata } from '@/types/contracts';
+import { predictivePrioritizationService } from '@/services/predictive-prioritization.service';
+import { DashboardResponse, DatasetMetadata, PredictionResult } from '@/types/contracts';
 
 export default function DashboardScreen() {
   const { accessToken } = useSession();
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [dataset, setDataset] = useState<DatasetMetadata | null>(null);
+  const [priorities, setPriorities] = useState<PredictionResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -21,12 +25,14 @@ export default function DashboardScreen() {
 
       setLoading(true);
       try {
-        const [nextDashboard, nextDataset] = await Promise.all([
-          api.dashboard(accessToken),
-          api.currentDataset(accessToken),
+        const [nextDashboard, nextDataset, nextPriorities] = await Promise.all([
+          analyticsApi.dashboard(accessToken),
+          datasetsApi.current(accessToken),
+          predictivePrioritizationService.getPrioritization(accessToken),
         ]);
-        setDashboard(nextDashboard);
-        setDataset(nextDataset);
+        setDashboard(nextDashboard.data);
+        setDataset(nextDataset.data);
+        setPriorities(nextPriorities);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load dashboard');
@@ -163,6 +169,8 @@ export default function DashboardScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+        <PredictivePrioritizationCard items={priorities} />
+
         <Card style={{ flex: 1, minWidth: 300 }}>
           <CardTitle>Top Markets by Revenue</CardTitle>
           {dashboard.marketBreakdown.slice(0, 5).map((market, index) => (

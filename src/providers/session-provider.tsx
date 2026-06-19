@@ -1,7 +1,7 @@
 import * as AuthSession from 'expo-auth-session';
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
-import { api } from '@/lib/api';
+import { authApi } from '@/api/auth/client';
 import { getStoredValue, removeStoredValue, setStoredValue } from '@/lib/storage';
 import { AuthenticatedUser } from '@/types/contracts';
 
@@ -14,7 +14,7 @@ interface SessionContextValue {
   accessToken: string | null;
   user: AuthenticatedUser | null;
   error: string | null;
-  completeSignIn: (accessToken: string) => Promise<void>;
+  completeSignIn: (tokenResponse: AuthSession.TokenResponse) => Promise<void>;
   signOut: () => void;
 }
 
@@ -38,7 +38,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     }
 
     try {
-      const profile = await api.me(storedToken);
+        const { data: profile } = await authApi.me(storedToken);
       setAccessToken(storedToken);
       setUser(profile);
       setStatus('authenticated');
@@ -51,10 +51,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
     }
   }
 
-  async function completeSignIn(nextAccessToken: string) {
-    const profile = await api.me(nextAccessToken);
-    setStoredValue(STORAGE_KEY, nextAccessToken);
-    setAccessToken(nextAccessToken);
+  async function completeSignIn(tokenResponse: AuthSession.TokenResponse) {
+    const { data: profile } = await authApi.me(tokenResponse.accessToken);
+    setStoredValue(STORAGE_KEY, tokenResponse.accessToken);
+    setAccessToken(tokenResponse.accessToken);
     setUser(profile);
     setError(null);
     setStatus('authenticated');
@@ -97,7 +97,7 @@ export async function exchangeAuthorizationCode(params: {
   clientId: string;
   discovery: Pick<AuthSession.DiscoveryDocument, 'tokenEndpoint'>;
 }) {
-  const token = await AuthSession.exchangeCodeAsync(
+  return AuthSession.exchangeCodeAsync(
     {
       code: params.code,
       clientId: params.clientId,
@@ -108,6 +108,4 @@ export async function exchangeAuthorizationCode(params: {
     },
     params.discovery,
   );
-
-  return token.accessToken;
 }

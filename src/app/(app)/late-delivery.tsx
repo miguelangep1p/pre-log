@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Card, CardTitle, DataTable, EmptyState, FilterPill, InlineInput, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-import { api } from '@/lib/api';
+import { analyticsApi } from '@/api/analytics/client';
 import { useSession } from '@/providers/session-provider';
 import { LateDeliveryResponse } from '@/types/contracts';
 
@@ -22,11 +22,11 @@ export default function LateDeliveryScreen() {
 
       setLoading(true);
       try {
-        const next = await api.lateDelivery(accessToken, {
+        const next = await analyticsApi.lateDelivery(accessToken, {
           risk,
           search,
         });
-        setResponse(next);
+        setResponse(next.data);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load late delivery analytics');
