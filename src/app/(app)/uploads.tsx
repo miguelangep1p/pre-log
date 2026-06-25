@@ -7,7 +7,17 @@ import { useSession } from '@/providers/session-provider';
 import { DatasetMetadata, DatasetValidationResult, UploadManifestEntry } from '@/types/contracts';
 
 const FILE_NAME_REGEX =
-  /^(?<dataset>[a-z0-9_-]+)_(?<year>20\d{2})(?:-(?<month>0[1-9]|1[0-2]))?\.(?<ext>csv|xlsx|xls)$/i;
+  /^(?<dataset>[a-z0-9_-]+)_(?<year>20\d{2})(?:-(?<month>0[1-9]|1[0-2]))?\.(?<ext>csv|xlsx)$/i;
+
+function formatStorageLabel(entry: Pick<UploadManifestEntry, 'storageStatus' | 'storageKey'>): string {
+  if (entry.storageStatus === 'stored') {
+    return entry.storageKey ? `R2: ${entry.storageKey}` : 'Almacenado en R2';
+  }
+  if (entry.storageStatus === 'failed') {
+    return 'Error en R2';
+  }
+  return '-';
+}
 
 export default function UploadsScreen() {
   const { accessToken } = useSession();
@@ -118,7 +128,7 @@ export default function UploadsScreen() {
         <Card style={styles.uploadPanel}>
           <CardTitle>Upload a dataset</CardTitle>
           <Text style={styles.helpText}>
-            Accepted formats: CSV, XLSX, XLS. The frontend validates filename format before sending the file to the backend.
+            Accepted formats: CSV and XLSX. The frontend validates filename format before sending the file to the backend.
           </Text>
           {Platform.OS === 'web' ? (
             <View style={styles.uploadZone}>
@@ -128,7 +138,7 @@ export default function UploadsScreen() {
                 ref={(node) => {
                   inputRef.current = node;
                 }}
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 type="file"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
@@ -157,8 +167,8 @@ export default function UploadsScreen() {
 
         <Card style={styles.rulesPanel}>
           <CardTitle>Upload rules</CardTitle>
-          <Badge label="CSV / XLSX / XLS" tone="slate" />
-          <Text style={styles.helpText}>Use filenames with dates, for example `orders_2025.csv` or `orders_2025-02.xlsx`.</Text>
+          <Badge label="CSV / XLSX" tone="slate" />
+          <Text style={styles.helpText}>Use filenames with dates, for example `dataset_2025.csv` or `dataset_2025-02.xlsx`.</Text>
           <Text style={styles.helpText}>The backend consolidates all uploads into one global dataset with UPSERT by `Order Id`.</Text>
           <Text style={styles.helpText}>Incoming null values do not overwrite existing non-null fields.</Text>
         </Card>
@@ -184,7 +194,13 @@ export default function UploadsScreen() {
               label={`Customer ${result.coverage.customerDeterioration.percentage.toFixed(1)}%`}
               tone="green"
             />
+            {result.storageStatus === 'stored' ? (
+              <Badge label="Almacenado en R2" tone="green" />
+            ) : null}
           </View>
+          {result.storageKey ? (
+            <Text style={styles.helpText}>Storage key: {result.storageKey}</Text>
+          ) : null}
           {result.warnings.map((warning) => (
             <Text key={warning} style={styles.warning}>
               {warning}
@@ -217,13 +233,14 @@ export default function UploadsScreen() {
         <CardTitle>Upload history</CardTitle>
         {uploads.length > 0 ? (
           <DataTable
-            columns={['Filename', 'Period', 'Rows', 'Inserted', 'Updated', 'Uploaded By', 'At']}
+            columns={['Filename', 'Period', 'Rows', 'Inserted', 'Updated', 'Storage', 'Uploaded By', 'At']}
             rows={uploads.map((item) => [
               item.filename,
               item.detectedPeriod ?? '-',
               item.acceptedRows.toString(),
               item.insertedRows.toString(),
               item.updatedRows.toString(),
+              formatStorageLabel(item),
               item.uploadedBy,
               new Date(item.uploadedAt).toLocaleString(),
             ])}
