@@ -1,32 +1,60 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ProbabilityBar } from '@/components/app/prediction/probability-bar';
-import { RiskBadge } from '@/components/app/prediction/risk-badge';
-import { Card, CardTitle, EmptyState } from '@/components/app/ui';
-import { PredictionResult } from '@/types/contracts';
+import { Badge, Card, CardTitle, EmptyState } from '@/components/app/ui';
+import { labelAvailability, labelRiskLevel } from '@/lib/ui-labels';
+import { LateDeliveryResponse } from '@/types/contracts';
 
-export function PredictivePrioritizationCard({ items }: { items: PredictionResult[] }) {
-  const sorted = [...items].sort((a, b) => b.probability - a.probability).slice(0, 6);
+type LateDeliveryRow = LateDeliveryResponse['rows'][number];
+
+const RISK_WEIGHT: Record<LateDeliveryRow['riskLevel'], number> = {
+  HIGH: 3,
+  MEDIUM: 2,
+  LOW: 1,
+};
+
+export function PredictivePrioritizationCard({ items }: { items: LateDeliveryRow[] }) {
+  const sorted = [...items]
+    .sort((a, b) => {
+      const riskDelta = RISK_WEIGHT[b.riskLevel] - RISK_WEIGHT[a.riskLevel];
+      if (riskDelta !== 0) {
+        return riskDelta;
+      }
+      return b.difference - a.difference;
+    })
+    .slice(0, 6);
 
   return (
     <Card style={{ flex: 1, minWidth: 320 }}>
-      <CardTitle>Priorización predictiva</CardTitle>
+      <CardTitle>Priorización de entrega</CardTitle>
       {sorted.length === 0 ? (
-        <EmptyState title="Sin predicciones" description="Carga un dataset para generar priorización." />
+        <EmptyState title="Sin pedidos priorizados" description="Carga un dataset para generar priorización." />
       ) : (
         sorted.map((item, index) => (
-          <View key={item.id} style={styles.row}>
+          <View key={`${item.orderId}-${index}`} style={styles.row}>
             <View style={styles.rank}>
               <Text style={styles.rankText}>{index + 1}</Text>
             </View>
             <View style={styles.copy}>
-              <Text style={styles.title}>{item.orderId ?? item.clientName}</Text>
-              <Text style={styles.meta}>{item.mainFactor}</Text>
-              <Text style={styles.recommendation}>{item.recommendation}</Text>
+              <Text style={styles.title}>{item.orderId}</Text>
+              <Text style={styles.meta}>
+                {item.region ?? 'Sin región'} · {item.shippingMode ?? 'Sin envío'}
+              </Text>
+              <Text style={styles.recommendation}>
+                Diferencia logística: {item.difference} día(s) · {labelAvailability(item.availability.lateDelivery)}
+              </Text>
             </View>
             <View style={styles.side}>
-              <RiskBadge riskLevel={item.riskLevel} />
-              <ProbabilityBar value={item.probability} />
+              <Badge
+                label={labelRiskLevel(item.riskLevel)}
+                tone={
+                  item.riskLevel === 'HIGH'
+                    ? 'red'
+                    : item.riskLevel === 'MEDIUM'
+                      ? 'amber'
+                      : 'green'
+                }
+              />
+              <Text style={styles.completeness}>{item.completeness}% completo</Text>
             </View>
           </View>
         ))
@@ -78,6 +106,12 @@ const styles = StyleSheet.create({
   },
   side: {
     gap: 8,
-    minWidth: 150,
+    minWidth: 120,
+    alignItems: 'flex-end',
+  },
+  completeness: {
+    color: '#475569',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

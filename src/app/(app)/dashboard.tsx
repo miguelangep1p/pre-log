@@ -9,14 +9,13 @@ import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, Pa
 import { formatCompactCurrency, formatCurrency, formatShare } from '@/lib/format-currency';
 import { MODULE_LABELS } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
-import { predictivePrioritizationService } from '@/services/predictive-prioritization.service';
-import { DashboardResponse, DatasetMetadata, PredictionResult } from '@/types/contracts';
+import { DashboardResponse, DatasetMetadata, LateDeliveryResponse } from '@/types/contracts';
 
 export default function DashboardScreen() {
   const { accessToken } = useSession();
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [dataset, setDataset] = useState<DatasetMetadata | null>(null);
-  const [priorities, setPriorities] = useState<PredictionResult[]>([]);
+  const [lateDelivery, setLateDelivery] = useState<LateDeliveryResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -28,14 +27,14 @@ export default function DashboardScreen() {
 
       setLoading(true);
       try {
-        const [nextDashboard, nextDataset, nextPriorities] = await Promise.all([
+        const [nextDashboard, nextDataset, nextLateDelivery] = await Promise.all([
           analyticsApi.dashboard(accessToken),
           datasetsApi.current(accessToken),
-          predictivePrioritizationService.getPrioritization(accessToken),
+          analyticsApi.lateDelivery(accessToken),
         ]);
         setDashboard(nextDashboard.data);
         setDataset(nextDataset.data);
-        setPriorities(nextPriorities);
+        setLateDelivery(nextLateDelivery.data);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el panel');
@@ -55,7 +54,7 @@ export default function DashboardScreen() {
     );
   }
 
-  if (error || !dashboard || !dataset) {
+  if (error || !dashboard || !dataset || !lateDelivery) {
     return (
       <PageScroll>
         <EmptyState title="Panel no disponible" description={error ?? 'Faltan datos del panel'} />
@@ -185,7 +184,7 @@ export default function DashboardScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <PredictivePrioritizationCard items={priorities} />
+        <PredictivePrioritizationCard items={lateDelivery.rows} />
 
         <Card style={{ flex: 1, minWidth: 300 }}>
           <CardTitle>Principales mercados</CardTitle>
@@ -220,10 +219,12 @@ export default function DashboardScreen() {
             </Text>
           </View>
           <View style={styles.snapshotRow}>
-            <Text style={styles.snapshotLabel}>Filas listas para clientes</Text>
-            <Text style={styles.snapshotValue}>
-              {dataset.coverage.customerDeterioration.eligible}/{dataset.coverage.customerDeterioration.total}
-            </Text>
+            <Text style={styles.snapshotLabel}>Riesgo alto</Text>
+            <Text style={styles.snapshotValue}>{lateDelivery.summary.high}</Text>
+          </View>
+          <View style={styles.snapshotRow}>
+            <Text style={styles.snapshotLabel}>Riesgo medio</Text>
+            <Text style={styles.snapshotValue}>{lateDelivery.summary.medium}</Text>
           </View>
         </Card>
       </View>
