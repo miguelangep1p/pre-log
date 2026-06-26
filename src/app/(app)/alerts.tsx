@@ -2,25 +2,33 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlertTemplateModal } from '@/components/app/alerts/alert-template-modal';
+import { EmailSettingsCard } from '@/components/app/alerts/email-settings-card';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { Badge, Button, Card, CardTitle, EmptyState, LoadingCard, PageHeader, PageScroll } from '@/components/app/ui';
 import { labelChannel, labelFrequency } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { alertsService } from '@/services/alerts.service';
-import { AlertConfig } from '@/types/contracts';
+import { AlertConfig, AlertEmailSettings } from '@/types/contracts';
 
 export default function AlertsScreen() {
   const { accessToken } = useSession();
   const [configs, setConfigs] = useState<AlertConfig[]>([]);
+  const [emailSettings, setEmailSettings] = useState<AlertEmailSettings | null>(null);
   const [selected, setSelected] = useState<AlertConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingEmail, setSavingEmail] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
     if (!accessToken) return;
     setLoading(true);
     try {
-      setConfigs(await alertsService.getConfigs(accessToken));
+      const [nextConfigs, nextEmailSettings] = await Promise.all([
+        alertsService.getConfigs(accessToken),
+        alertsService.getEmailSettings(accessToken),
+      ]);
+      setConfigs(nextConfigs);
+      setEmailSettings(nextEmailSettings);
       setError(null);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar alertas');
@@ -46,6 +54,16 @@ export default function AlertsScreen() {
     await load();
   }
 
+  async function saveEmailSettings(payload: Pick<AlertEmailSettings, 'subject' | 'body'>) {
+    if (!accessToken) return;
+    setSavingEmail(true);
+    try {
+      setEmailSettings(await alertsService.saveEmailSettings(accessToken, payload));
+    } finally {
+      setSavingEmail(false);
+    }
+  }
+
   if (loading) {
     return (
       <PageScroll>
@@ -63,6 +81,8 @@ export default function AlertsScreen() {
       />
 
       {error ? <EmptyState title="Alertas no disponibles" description={error} /> : null}
+
+      <EmailSettingsCard settings={emailSettings} saving={savingEmail} onSave={saveEmailSettings} />
 
       <View style={styles.grid}>
         {configs.map((config) => (

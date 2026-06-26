@@ -1,25 +1,35 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Linking from 'expo-linking';
 
 import { ProbabilityBar } from '@/components/app/prediction/probability-bar';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { StatusBadge } from '@/components/app/shared/status-badge';
 import { Button, Card, CardTitle, InlineInput } from '@/components/app/ui';
-import { whatsappDirectoryService } from '@/services/whatsapp-directory.service';
+import { useSession } from '@/providers/session-provider';
+import { alertLogService } from '@/services/alert-log.service';
 import { AlertDetail } from '@/types/contracts';
+
+function normalizeDisplayPhone(value?: string | null) {
+  if (!value) return '';
+  return value.replace(/\D/g, '');
+}
 
 export function AlertDetailModal({
   detail,
   visible,
   onClose,
+  onUpdated,
 }: {
   detail: AlertDetail | null;
   visible: boolean;
   onClose: () => void;
+  onUpdated?: (detail: AlertDetail) => void;
 }) {
+  const { accessToken } = useSession();
   const [phone, setPhone] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
 
   useEffect(() => {
     if (!detail) {
@@ -28,40 +38,33 @@ export function AlertDetailModal({
       return;
     }
 
-    setPhone(whatsappDirectoryService.getPhone(detail.clientName, detail.clientPhone));
+    setPhone(normalizeDisplayPhone(detail.testDestinationPhone));
     setFeedback(null);
   }, [detail]);
 
-  function savePhone() {
-    if (!detail) return;
-    const normalized = whatsappDirectoryService.savePhone(detail.clientName, phone);
-    if (!normalized) {
-      setFeedback('Ingresa un numero valido antes de guardarlo.');
+  async function sendByChannel(channel: 'email' | 'whatsapp') {
+    if (!detail || !accessToken) return;
+
+    if (channel === 'whatsapp' && !normalizeDisplayPhone(phone)) {
       return;
     }
 
-    setPhone(normalized);
-    setFeedback('Numero guardado para proximas alertas.');
-  }
-
-  async function openWhatsApp() {
-    if (!detail) return;
-
-    const normalized = whatsappDirectoryService.normalizePhone(phone);
-    if (!normalized) {
-      setFeedback('Falta registrar el numero de WhatsApp del cliente.');
-      return;
-    }
-
-    whatsappDirectoryService.savePhone(detail.clientName, normalized);
-    setPhone(normalized);
+    const setSending = channel === 'email' ? setSendingEmail : setSendingWhatsApp;
+    setSending(true);
     setFeedback(null);
 
-    const url = `https://wa.me/${normalized}?text=${encodeURIComponent(detail.message)}`;
     try {
-      await Linking.openURL(url);
+      await alertLogService.dispatch(accessToken, detail.id, {
+        channel,
+        phone: channel === 'whatsapp' ? normalizeDisplayPhone(phone) : undefined,
+      });
+      const updated = await alertLogService.getDetail(accessToken, detail.id);
+      onUpdated?.(updated);
+      setFeedback('Enviado correctamente');
     } catch {
-      setFeedback('No fue posible abrir WhatsApp en este dispositivo.');
+      setFeedback(null);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -97,17 +100,23 @@ export function AlertDetailModal({
               <Info label="Modelo" value={detail.modelName} />
               <Info label="Factor principal" value={detail.mainFactor} />
               <Info label="Recomendación" value={detail.recommendation} />
-              <Info label="Mensaje enviado" value={detail.message} />
-              <View style={styles.whatsappBlock}>
-                <Text style={styles.infoLabel}>WhatsApp del cliente</Text>
-                <View style={styles.whatsappRow}>
+              <Info label="Mensaje" value={detail.message} />
+              <View style={styles.sendBlock}>
+                <Text style={styles.infoLabel}>Teléfono de envío</Text>
+                <View style={styles.sendRow}>
                   <InlineInput value={phone} onChangeText={setPhone} placeholder="51999999999" width={240} />
-                  <Button label="Guardar numero" variant="secondary" onPress={savePhone} />
-                  <Button label="Enviar por WhatsApp" onPress={() => void openWhatsApp()} />
+                  <Button
+                    label={sendingWhatsApp ? 'Enviando...' : 'Enviar por WhatsApp'}
+                    onPress={() => void sendByChannel('whatsapp')}
+                    disabled={sendingWhatsApp || sendingEmail}
+                  />
+                  <Button
+                    label={sendingEmail ? 'Enviando...' : 'Enviar por Correo'}
+                    variant="secondary"
+                    onPress={() => void sendByChannel('email')}
+                    disabled={sendingWhatsApp || sendingEmail}
+                  />
                 </View>
-                <Text style={styles.helpText}>
-                  Usa el codigo de pais y sin espacios. El mensaje abre WhatsApp Web o la app nativa segun el dispositivo.
-                </Text>
                 {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
               </View>
               <View style={styles.timeline}>
@@ -190,22 +199,18 @@ const styles = StyleSheet.create({
   timeline: {
     gap: 10,
   },
-  whatsappBlock: {
+  sendBlock: {
     gap: 8,
   },
-  whatsappRow: {
+  sendRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
     alignItems: 'center',
   },
-  helpText: {
-    color: '#64748b',
-    fontSize: 12,
-  },
   feedbackText: {
-    color: '#0369a1',
-    fontSize: 12,
+    color: '#16a34a',
+    fontSize: 13,
     fontWeight: '700',
   },
   timelineRow: {

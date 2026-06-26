@@ -6,3 +6,8 @@ export interface UpdateAlertConfigPayload
 export interface SaveAlertTemplatePayload {
   body: string;
 }
+
+export interface SaveAlertEmailSettingsPayload {
+  subject: string;
+  body: string;
+}

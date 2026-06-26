@@ -116,7 +116,17 @@ export default function AlertLogScreen() {
       </Card>
 
       <Text style={{ color: '#64748b' }}>Mostrando {logs.length} alertas ordenadas de más reciente a más antigua.</Text>
-      <AlertDetailModal detail={detail} visible={Boolean(detail)} onClose={() => setDetail(null)} />
+      <AlertDetailModal
+        detail={detail}
+        visible={Boolean(detail)}
+        onClose={() => setDetail(null)}
+        onUpdated={(updated) => {
+          setDetail(updated);
+          setLogs((current) =>
+            current.map((log) => (log.id === updated.id ? { ...log, status: updated.status } : log)),
+          );
+        }}
+      />
     </PageScroll>
   );
 }

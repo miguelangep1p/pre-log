@@ -6,3 +6,8 @@ export interface AlertLogQueryPayload {
   alertType?: string;
   client?: string;
 }
+
+export interface AlertDispatchPayload {
+  channel: 'email' | 'whatsapp';
+  phone?: string;
+}
