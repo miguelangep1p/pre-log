@@ -64,7 +64,7 @@ export default function SignInScreen() {
 
   async function startSignIn(providerAlias?: SocialProviderAlias) {
     if (!discovery?.authorizationEndpoint || !discovery.tokenEndpoint) {
-      setLoginError('Keycloak discovery is not available yet.');
+      setLoginError('El servicio de autenticación de Keycloak aún no está disponible.');
       return;
     }
 
@@ -88,15 +88,15 @@ export default function SignInScreen() {
       }
 
       if (response.type === 'error') {
-        throw new Error(response.error?.description ?? response.error?.message ?? 'Authentication failed');
+        throw new Error(response.error?.description ?? response.error?.message ?? 'Error de autenticación');
       }
 
       if (response.type !== 'success') {
-        throw new Error('Authentication was interrupted before completion.');
+        throw new Error('La autenticación se interrumpió antes de completarse.');
       }
 
       if (!request.codeVerifier) {
-        throw new Error('PKCE verifier was not generated for the authentication request.');
+        throw new Error('No se generó el verificador PKCE para la solicitud de autenticación.');
       }
 
       const tokenResponse = await exchangeAuthorizationCode({
@@ -109,7 +109,7 @@ export default function SignInScreen() {
 
       await completeSignIn(tokenResponse);
     } catch (signInError) {
-      setLoginError(signInError instanceof Error ? signInError.message : 'Authentication failed');
+      setLoginError(signInError instanceof Error ? signInError.message : 'Error de autenticación');
     } finally {
       setBusyProvider(null);
     }

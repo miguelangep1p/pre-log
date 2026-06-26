@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AlertTemplateModal } from '@/components/app/alerts/alert-template-modal';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { Badge, Button, Card, CardTitle, EmptyState, LoadingCard, PageHeader, PageScroll } from '@/components/app/ui';
+import { labelChannel, labelFrequency } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { alertsService } from '@/services/alerts.service';
 import { AlertConfig } from '@/types/contracts';
@@ -56,9 +57,9 @@ export default function AlertsScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Automatizacion"
-        title="Gestion de Alertas"
-        description="Configura reglas automaticas sobre resultados predictivos y plantillas de mensaje."
+        eyebrow="Automatización"
+        title="Gestión de alertas"
+        description="Configura reglas automáticas sobre resultados predictivos y plantillas de mensaje."
       />
 
       {error ? <EmptyState title="Alertas no disponibles" description={error} /> : null}
@@ -75,12 +76,12 @@ export default function AlertsScreen() {
             </View>
 
             <View style={styles.metaRow}>
-              <Info label="Canal" value={config.channel} />
+              <Info label="Canal" value={labelChannel(config.channel)} />
               <View style={styles.info}>
                 <Text style={styles.label}>Umbral</Text>
                 <RiskBadge riskLevel={config.riskThreshold} />
               </View>
-              <Info label="Frecuencia" value={config.frequency.replace('_', ' ')} />
+              <Info label="Frecuencia" value={labelFrequency(config.frequency)} />
               <Info label="Actualizada" value={new Date(config.updatedAt).toLocaleDateString()} />
             </View>
 

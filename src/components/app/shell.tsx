@@ -8,25 +8,25 @@ const navGroups = [
   {
     title: 'Principal',
     items: [
-      { href: '/dashboard', label: 'Dashboard Global', short: 'Dashboard' },
+      { href: '/dashboard', label: 'Panel global', short: 'Panel' },
       { href: '/uploads', label: 'Carga de Datos', short: 'Carga' },
     ],
   },
   {
-    title: 'Analisis Predictivo',
+    title: 'Análisis predictivo',
     items: [
       { href: '/late-delivery', label: 'Riesgo de Entrega', short: 'Entrega' },
       { href: '/financial-impact', label: 'Impacto Financiero', short: 'Finanzas' },
       { href: '/customer-deterioration', label: 'Deterioro del Cliente', short: 'Clientes' },
-      { href: '/alerts-analytics', label: 'Analisis de Alertas', short: 'Alertas +' },
+      { href: '/alerts-analytics', label: 'Análisis de alertas', short: 'Alertas +' },
     ],
   },
   {
-    title: 'Automatizacion',
+    title: 'Automatización',
     items: [
-      { href: '/automation', label: 'Automatizacion ETL', short: 'ETL' },
-      { href: '/alerts', label: 'Gestion de Alertas', short: 'Gestion' },
-      { href: '/alert-log', label: 'Bitacora de Alertas', short: 'Bitacora' },
+      { href: '/automation', label: 'Automatización ETL', short: 'ETL' },
+      { href: '/alerts', label: 'Gestión de alertas', short: 'Gestión' },
+      { href: '/alert-log', label: 'Bitácora de alertas', short: 'Bitácora' },
     ],
   },
 ];
@@ -78,7 +78,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <View style={styles.versionCard}>
           <Text style={styles.versionText}>Versión 1.0.0</Text>
           <Text style={styles.userText}>
-            {user?.preferredUsername ?? user?.email ?? 'Authenticated'}
+            {user?.preferredUsername ?? user?.email ?? 'Autenticado'}
           </Text>
         </View>
         <Pressable
@@ -87,7 +87,7 @@ export function AppShell({ children }: PropsWithChildren) {
             router.replace('/sign-in');
           }}
           style={styles.signOutButton}>
-          <Text style={styles.signOutLabel}>Sign out</Text>
+          <Text style={styles.signOutLabel}>Cerrar sesión</Text>
         </Pressable>
       </View>
     </View>

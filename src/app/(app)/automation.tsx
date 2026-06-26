@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusBadge } from '@/components/app/shared/status-badge';
 import { Button, Card, CardTitle, DataTable, EmptyState, FilterPill, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+import { labelFrequency, labelStatus } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { automationService } from '@/services/automation.service';
 import { AutomationConfig, AutomationExecution } from '@/types/contracts';
@@ -29,7 +30,7 @@ export default function AutomationScreen() {
       setHistory(nextHistory);
       setError(null);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar automatizacion');
+      setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar la automatización');
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,7 @@ export default function AutomationScreen() {
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Cargando automatizacion..." />
+        <LoadingCard label="Cargando automatización..." />
       </PageScroll>
     );
   }
@@ -67,7 +68,7 @@ export default function AutomationScreen() {
   if (error || !config) {
     return (
       <PageScroll>
-        <EmptyState title="Automatizacion no disponible" description={error ?? 'Sin configuracion'} />
+        <EmptyState title="Automatización no disponible" description={error ?? 'Sin configuración'} />
       </PageScroll>
     );
   }
@@ -75,16 +76,16 @@ export default function AutomationScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Automatizacion"
-        title="Automatizacion ETL"
-        description="Configuracion operativa del flujo de carga automatizada y procesamiento predictivo."
+        eyebrow="Automatización"
+        title="Automatización ETL"
+        description="Configuración operativa del flujo de carga automatizada y procesamiento predictivo."
         actions={<Button label={busy ? 'Ejecutando...' : 'Ejecutar ahora'} onPress={runNow} disabled={busy} />}
       />
 
       <View style={styles.statRow}>
-        <StatCard label="Estado" value={config.active ? 'Activa' : 'Inactiva'} accent={config.active ? '#16a34a' : '#64748b'} detail="Scheduler" />
-        <StatCard label="Ultima ejecucion" value={config.lastRunAt ? new Date(config.lastRunAt).toLocaleDateString() : 'Pendiente'} accent="#2563eb" detail={config.lastRunStatus} />
-        <StatCard label="Registros procesados" value={config.processedRecords.toLocaleString()} accent="#f59e0b" detail="Dataset" />
+        <StatCard label="Estado" value={config.active ? 'Activa' : 'Inactiva'} accent={config.active ? '#16a34a' : '#64748b'} detail="Programador" />
+        <StatCard label="Última ejecución" value={config.lastRunAt ? new Date(config.lastRunAt).toLocaleDateString() : 'Pendiente'} accent="#2563eb" detail={labelStatus(config.lastRunStatus)} />
+        <StatCard label="Registros procesados" value={config.processedRecords.toLocaleString()} accent="#f59e0b" detail="Datos" />
       </View>
 
       <Card>
@@ -103,13 +104,13 @@ export default function AutomationScreen() {
       </Card>
 
       <Card>
-        <CardTitle>Configuracion</CardTitle>
+        <CardTitle>Configuración</CardTitle>
         <View style={styles.controls}>
           <Pressable onPress={() => void patchConfig({ active: !config.active })} style={[styles.toggle, config.active && styles.toggleActive]}>
-            <Text style={[styles.toggleText, config.active && styles.toggleTextActive]}>{config.active ? 'Automatizacion activa' : 'Automatizacion inactiva'}</Text>
+            <Text style={[styles.toggleText, config.active && styles.toggleTextActive]}>{config.active ? 'Automatización activa' : 'Automatización inactiva'}</Text>
           </Pressable>
           {(['diaria', 'semanal', 'personalizada'] as const).map((frequency) => (
-            <FilterPill key={frequency} label={frequency} active={config.frequency === frequency} onPress={() => void patchConfig({ frequency })} />
+            <FilterPill key={frequency} label={labelFrequency(frequency)} active={config.frequency === frequency} onPress={() => void patchConfig({ frequency })} />
           ))}
           <Pressable onPress={() => void patchConfig({ keepManualUpload: !config.keepManualUpload })} style={[styles.toggle, config.keepManualUpload && styles.toggleActive]}>
             <Text style={[styles.toggleText, config.keepManualUpload && styles.toggleTextActive]}>Carga manual {config.keepManualUpload ? 'habilitada' : 'deshabilitada'}</Text>
@@ -121,7 +122,7 @@ export default function AutomationScreen() {
       <Card>
         <CardTitle>Historial de ejecuciones</CardTitle>
         <DataTable
-          columns={['ID', 'Fecha', 'Tipo', 'Estado', 'Registros', 'Archivo', 'Duracion', 'Observacion']}
+          columns={['ID', 'Fecha', 'Tipo', 'Estado', 'Registros', 'Archivo', 'Duración', 'Observación']}
           rows={history.map((item) => [
             item.id,
             new Date(item.executedAt).toLocaleString(),

@@ -10,9 +10,9 @@ export function PredictivePrioritizationCard({ items }: { items: PredictionResul
 
   return (
     <Card style={{ flex: 1, minWidth: 320 }}>
-      <CardTitle>Priorizacion Predictiva</CardTitle>
+      <CardTitle>Priorización predictiva</CardTitle>
       {sorted.length === 0 ? (
-        <EmptyState title="Sin predicciones" description="Carga un dataset para generar priorizacion." />
+        <EmptyState title="Sin predicciones" description="Carga un dataset para generar priorización." />
       ) : (
         sorted.map((item, index) => (
           <View key={item.id} style={styles.row}>

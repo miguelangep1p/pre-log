@@ -46,10 +46,10 @@ export function AlertDetailModal({
               </View>
               <Info label="Modelo" value={detail.modelName} />
               <Info label="Factor principal" value={detail.mainFactor} />
-              <Info label="Recomendacion" value={detail.recommendation} />
+              <Info label="Recomendación" value={detail.recommendation} />
               <Info label="Mensaje enviado" value={detail.message} />
               <View style={styles.timeline}>
-                <Text style={styles.infoLabel}>Linea de tiempo</Text>
+                <Text style={styles.infoLabel}>Línea de tiempo</Text>
                 {detail.timeline.map((event) => (
                   <View key={`${event.event}-${event.timestamp}`} style={styles.timelineRow}>
                     <View style={styles.timelineDot} />

@@ -1,4 +1,5 @@
 import { Badge } from '@/components/app/ui';
+import { labelStatus } from '@/lib/ui-labels';
 import { AlertStatus, AutomationStatus } from '@/types/contracts';
 
 export function StatusBadge({ status }: { status: AlertStatus | AutomationStatus }) {
@@ -11,5 +12,5 @@ export function StatusBadge({ status }: { status: AlertStatus | AutomationStatus
           ? 'amber'
           : 'blue';
 
-  return <Badge label={status.replace('_', ' ')} tone={tone} />;
+  return <Badge label={labelStatus(status)} tone={tone} />;
 }

@@ -3,16 +3,33 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Card, CardTitle, DataTable, EmptyState, FilterPill, InlineInput, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
 import { analyticsApi } from '@/api/analytics/client';
+import {
+  buildAnalyticsCacheKey,
+  getAnalyticsCache,
+  setAnalyticsCache,
+} from '@/lib/analytics-session-cache';
+import { labelAvailability, labelRiskLevel } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { LateDeliveryResponse } from '@/types/contracts';
 
+const CACHE_ENDPOINT = 'late-delivery';
+const SEARCH_DEBOUNCE_MS = 300;
+
 export default function LateDeliveryScreen() {
   const { accessToken } = useSession();
-  const [response, setResponse] = useState<LateDeliveryResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [risk, setRisk] = useState('Todos');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const cacheKey = buildAnalyticsCacheKey(CACHE_ENDPOINT, { risk, search: debouncedSearch });
+  const cached = getAnalyticsCache<LateDeliveryResponse>(cacheKey);
+  const [response, setResponse] = useState<LateDeliveryResponse | null>(cached ?? null);
+  const [loading, setLoading] = useState(!cached);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     async function load() {
@@ -20,28 +37,36 @@ export default function LateDeliveryScreen() {
         return;
       }
 
-      setLoading(true);
+      const hit = getAnalyticsCache<LateDeliveryResponse>(cacheKey);
+      if (hit) {
+        setResponse(hit);
+      }
+      if (!hit) {
+        setLoading(true);
+      }
+
       try {
         const next = await analyticsApi.lateDelivery(accessToken, {
           risk,
-          search,
+          search: debouncedSearch,
         });
         setResponse(next.data);
+        setAnalyticsCache(cacheKey, next.data);
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load late delivery analytics');
+        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el análisis de entrega tardía');
       } finally {
         setLoading(false);
       }
     }
 
     void load();
-  }, [accessToken, risk, search]);
+  }, [accessToken, risk, debouncedSearch, cacheKey]);
 
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Loading late delivery analytics..." />
+        <LoadingCard label="Cargando riesgo de entrega..." />
       </PageScroll>
     );
   }
@@ -49,7 +74,7 @@ export default function LateDeliveryScreen() {
   if (error || !response) {
     return (
       <PageScroll>
-        <EmptyState title="Late delivery unavailable" description={error ?? 'No response'} />
+        <EmptyState title="Entrega tardía no disponible" description={error ?? 'Sin respuesta del servidor'} />
       </PageScroll>
     );
   }
@@ -58,32 +83,32 @@ export default function LateDeliveryScreen() {
     <PageScroll>
       <PageHeader
         eyebrow="Módulo 2"
-        title="Late Delivery Risk"
-        description="Per-order risk scoring served by the NestJS analytics module."
+        title="Riesgo de entrega tardía"
+        description="Clasificación de riesgo por pedido según el dataset consolidado."
       />
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <StatCard label="Orders" value={response.summary.total.toLocaleString()} accent="#2563eb" detail="Total" />
-        <StatCard label="High Risk" value={`${response.summary.highPercent}%`} accent="#dc2626" detail={`${response.summary.high} pedidos`} />
-        <StatCard label="Medium Risk" value={`${response.summary.mediumPercent}%`} accent="#f59e0b" detail={`${response.summary.medium} pedidos`} />
-        <StatCard label="Low Risk" value={`${response.summary.lowPercent}%`} accent="#16a34a" detail={`${response.summary.low} pedidos`} />
+        <StatCard label="Pedidos" value={response.summary.total.toLocaleString()} accent="#2563eb" detail="Total" />
+        <StatCard label="Riesgo alto" value={`${response.summary.highPercent}%`} accent="#dc2626" detail={`${response.summary.high} pedidos`} />
+        <StatCard label="Riesgo medio" value={`${response.summary.mediumPercent}%`} accent="#f59e0b" detail={`${response.summary.medium} pedidos`} />
+        <StatCard label="Riesgo bajo" value={`${response.summary.lowPercent}%`} accent="#16a34a" detail={`${response.summary.low} pedidos`} />
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
         <Card style={[styles.chartCard, { flex: 1.2, minWidth: 320 }]}>
-          <CardTitle>Risk Distribution</CardTitle>
-          <Text style={styles.cardText}>Operational split of orders by backend risk classification.</Text>
+          <CardTitle>Distribución de riesgo</CardTitle>
+          <Text style={styles.cardText}>Desglose operativo de pedidos por nivel de riesgo.</Text>
           <View style={styles.riskTrackShell}>
             {[
-              { label: 'HIGH', value: response.summary.highPercent, color: '#ef4444' },
-              { label: 'MEDIUM', value: response.summary.mediumPercent, color: '#f59e0b' },
-              { label: 'LOW', value: response.summary.lowPercent, color: '#10b981' },
+              { key: 'HIGH', value: response.summary.highPercent, color: '#ef4444' },
+              { key: 'MEDIUM', value: response.summary.mediumPercent, color: '#f59e0b' },
+              { key: 'LOW', value: response.summary.lowPercent, color: '#10b981' },
             ].map((item) => (
-              <View key={item.label} style={styles.riskBarBlock}>
+              <View key={item.key} style={styles.riskBarBlock}>
                 <View style={styles.riskBarRow}>
                   <View style={styles.riskBarLabelRow}>
                     <View style={[styles.riskDot, { backgroundColor: item.color }]} />
-                    <Text style={styles.riskBarLabel}>{item.label}</Text>
+                    <Text style={styles.riskBarLabel}>{labelRiskLevel(item.key)}</Text>
                   </View>
                   <Text style={styles.riskBarValue}>{item.value}%</Text>
                 </View>
@@ -101,7 +126,7 @@ export default function LateDeliveryScreen() {
         </Card>
 
         <Card style={{ flex: 1, minWidth: 280 }}>
-          <CardTitle>Regional Availability</CardTitle>
+          <CardTitle>Disponibilidad regional</CardTitle>
           {response.filters.regions.slice(0, 6).map((region) => {
             const count = response.rows.filter((row) => row.region === region).length;
             return (
@@ -115,26 +140,26 @@ export default function LateDeliveryScreen() {
       </View>
 
       <Card>
-        <CardTitle>Filters</CardTitle>
+        <CardTitle>Filtros</CardTitle>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          {['Todos', 'HIGH', 'MEDIUM', 'LOW'].map((item) => (
-            <FilterPill key={item} label={item} active={risk === item} onPress={() => setRisk(item)} />
+          {(['Todos', 'HIGH', 'MEDIUM', 'LOW'] as const).map((item) => (
+            <FilterPill key={item} label={labelRiskLevel(item)} active={risk === item} onPress={() => setRisk(item)} />
           ))}
         </View>
-        <InlineInput value={search} onChangeText={setSearch} placeholder="Search Order Id" width={240} />
+        <InlineInput value={searchInput} onChangeText={setSearchInput} placeholder="Buscar pedido" width={240} />
       </Card>
 
       <Card>
-        <CardTitle>Orders</CardTitle>
+        <CardTitle>Pedidos</CardTitle>
         <DataTable
-          columns={['Order', 'Region', 'Shipping', 'Diff', 'Risk', 'Completeness', 'Module Ready']}
+          columns={['Pedido', 'Región', 'Envío', 'Dif.', 'Riesgo', 'Completitud', 'Módulo listo']}
           rows={response.rows.map((row) => [
             row.orderId,
             row.region ?? '-',
             row.shippingMode ?? '-',
             row.difference.toString(),
             <Badge
-              label={row.riskLevel}
+              label={labelRiskLevel(row.riskLevel)}
               tone={
                 row.riskLevel === 'HIGH'
                   ? 'red'
@@ -145,7 +170,7 @@ export default function LateDeliveryScreen() {
             />,
             `${row.completeness}%`,
             <Badge
-              label={row.availability.lateDelivery ? 'Ready' : 'Missing'}
+              label={labelAvailability(row.availability.lateDelivery)}
               tone={row.availability.lateDelivery ? 'blue' : 'slate'}
             />,
           ])}
