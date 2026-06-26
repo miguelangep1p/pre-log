@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Badge, Card, CardTitle, DataTable, EmptyState, FilterPill, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-<<<<<<< HEAD
-import { api } from '@/lib/api';
-=======
 import { analyticsApi } from '@/api/analytics/client';
-import {
-  buildAnalyticsCacheKey,
-  getAnalyticsCache,
-  setAnalyticsCache,
-} from '@/lib/analytics-session-cache';
+import { Badge, Card, CardTitle, DataTable, EmptyState, FilterPill, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+import { buildAnalyticsCacheKey, getAnalyticsCache, setAnalyticsCache } from '@/lib/analytics-session-cache';
 import { labelRiskLevel, labelYesNo } from '@/lib/ui-labels';
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
 import { useSession } from '@/providers/session-provider';
 import { FinancialImpactResponse } from '@/types/contracts';
 
@@ -42,17 +34,12 @@ export default function FinancialImpactScreen() {
       }
 
       try {
-<<<<<<< HEAD
-        const next = await api.financialImpact(accessToken, { impact });
-        setResponse(next);
-=======
         const next = await analyticsApi.financialImpact(accessToken, { impact });
         setResponse(next.data);
         setAnalyticsCache(cacheKey, next.data);
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el análisis financiero');
+        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el analisis financiero');
       } finally {
         setLoading(false);
       }
@@ -80,19 +67,19 @@ export default function FinancialImpactScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Módulo 3"
+        eyebrow="Modulo 3"
         title="Impacto financiero"
-        description="Pérdida potencial y rentabilidad calculadas sobre el dataset consolidado."
+        description="Perdida potencial y rentabilidad calculadas sobre el dataset consolidado."
       />
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
         <StatCard
-          label="Pérdida potencial"
+          label="Perdida potencial"
           value={`$${response.summary.totalLoss.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
           accent="#dc2626"
-          detail="Exposición"
+          detail="Exposicion"
         />
-        <StatCard label="Pedidos críticos" value={response.summary.critical.toString()} accent="#7c2d12" detail="Alto + Alto impacto" />
+        <StatCard label="Pedidos criticos" value={response.summary.critical.toString()} accent="#7c2d12" detail="Alto + Alto impacto" />
         <StatCard label="Ratio promedio" value={`${(response.summary.avgRatio * 100).toFixed(2)}%`} accent="#2563eb" detail="Rentabilidad" />
       </View>
 
@@ -100,7 +87,7 @@ export default function FinancialImpactScreen() {
         <Card style={[styles.heroPanel, { flex: 1.2, minWidth: 320 }]}>
           <CardTitle>Espectro de impacto</CardTitle>
           <Text style={styles.cardText}>
-            Pérdida potencial frente a ratio de rentabilidad. Los colores reflejan los niveles de impacto SILOC.
+            Perdida potencial frente a ratio de rentabilidad. Los colores reflejan los niveles de impacto SILOC.
           </Text>
           <View style={styles.scatterFrame}>
             {response.chartData.slice(0, 24).map((point, index) => (
@@ -132,17 +119,15 @@ export default function FinancialImpactScreen() {
         </Card>
 
         <Card style={{ flex: 1, minWidth: 280 }}>
-          <CardTitle>Cola crítica</CardTitle>
+          <CardTitle>Cola critica</CardTitle>
           {response.rows.slice(0, 6).map((row) => (
             <View key={row.orderId} style={styles.queueRow}>
               <View style={styles.queueCopy}>
                 <Text style={styles.queueId}>{row.orderId}</Text>
-                <Text style={styles.queueSubcopy}>
-                  {(row.profitabilityRatio * 100).toFixed(1)}% rentabilidad
-                </Text>
+                <Text style={styles.queueSubcopy}>{(row.profitabilityRatio * 100).toFixed(1)}% rentabilidad</Text>
               </View>
               {row.critical ? (
-                <Badge label="CRÍTICO" tone="red" />
+                <Badge label="CRITICO" tone="red" />
               ) : (
                 <Badge label={row.impact} tone={row.impact === 'Alto' ? 'purple' : row.impact === 'Medio' ? 'blue' : 'slate'} />
               )}
@@ -163,7 +148,7 @@ export default function FinancialImpactScreen() {
       <Card>
         <CardTitle>Pedidos</CardTitle>
         <DataTable
-          columns={['Pedido', 'Impacto', 'Riesgo', 'Pérdida potencial', 'Crítico', 'Completitud']}
+          columns={['Pedido', 'Impacto', 'Riesgo', 'Perdida potencial', 'Critico', 'Completitud']}
           rows={response.rows.map((row) => [
             row.orderId,
             <Badge
@@ -172,16 +157,10 @@ export default function FinancialImpactScreen() {
             />,
             <Badge
               label={labelRiskLevel(row.riskLevel)}
-              tone={
-                row.riskLevel === 'HIGH'
-                  ? 'red'
-                  : row.riskLevel === 'MEDIUM'
-                    ? 'amber'
-                    : 'green'
-              }
+              tone={row.riskLevel === 'HIGH' ? 'red' : row.riskLevel === 'MEDIUM' ? 'amber' : 'green'}
             />,
             `$${row.potentialLoss.toFixed(2)}`,
-            row.critical ? <Badge label="CRÍTICO" tone="red" /> : <Badge label={labelYesNo(false)} tone="slate" />,
+            row.critical ? <Badge label="CRITICO" tone="red" /> : <Badge label={labelYesNo(false)} tone="slate" />,
             `${row.completeness}%`,
           ])}
           rowBackgrounds={response.rows.map((row) => (row.critical ? '#fef2f2' : undefined))}

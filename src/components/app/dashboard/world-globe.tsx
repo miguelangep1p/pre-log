@@ -14,12 +14,13 @@ import Svg, {
 } from 'react-native-svg';
 
 import { Card } from '@/components/app/ui';
-import { buildGlobePoints } from '@/lib/region-geo';
+import { buildProjectedGlobePoints } from '@/lib/region-geo';
+import { DashboardGlobePoint } from '@/types/contracts';
 
 const GLOBE_WIDTH = 720;
 const GLOBE_HEIGHT = 420;
 
-function buildRoutes(points: ReturnType<typeof buildGlobePoints>) {
+function buildRoutes(points: ReturnType<typeof buildProjectedGlobePoints>) {
   if (points.length < 2) {
     return [];
   }
@@ -28,7 +29,7 @@ function buildRoutes(points: ReturnType<typeof buildGlobePoints>) {
   const anchor = sorted[0];
 
   return sorted.slice(1, 6).map((point, index) => ({
-    id: `${anchor.label}-${point.label}`,
+    id: `${anchor.id}-${point.id}`,
     from: anchor,
     to: point,
     duration: 6000 + index * 900,
@@ -44,13 +45,13 @@ function createArcPath(startX: number, startY: number, endX: number, endY: numbe
 }
 
 export function WorldGlobe({
-  regions,
+  globePoints,
   totalShipments,
 }: {
-  regions: Array<{ label: string; value: number }>;
+  globePoints: DashboardGlobePoint[];
   totalShipments: number;
 }) {
-  const points = buildGlobePoints(regions, GLOBE_WIDTH, GLOBE_HEIGHT);
+  const points = buildProjectedGlobePoints(globePoints, GLOBE_WIDTH, GLOBE_HEIGHT);
   const routes = buildRoutes(points);
   const animationsRef = useRef(routes.map(() => new Animated.Value(0)));
   const routeKey = routes.map((route) => route.id).join('|');
@@ -85,11 +86,11 @@ export function WorldGlobe({
         <View style={styles.copyBlock}>
           <Text style={styles.title}>Fleet Globe</Text>
           <Text style={styles.description}>
-            Regiones activas del dataset ubicadas a partir de centroides regionales, con trazas de movimiento entre nodos.
+            Ships y regiones activas del dataset sobre el mapa operativo, con rutas animadas entre nodos.
           </Text>
         </View>
         <View style={styles.summaryPill}>
-          <Text style={styles.summaryLabel}>{points.length} regiones</Text>
+          <Text style={styles.summaryLabel}>{points.length} nodos</Text>
           <Text style={styles.summaryValue}>{totalShipments.toLocaleString()} envios</Text>
         </View>
       </View>
@@ -178,7 +179,7 @@ export function WorldGlobe({
 
           {points.map((point) => (
             <Line
-              key={`${point.label}-beam`}
+              key={`${point.id}-beam`}
               x1={point.x}
               y1={point.y}
               x2={point.x}
@@ -188,10 +189,10 @@ export function WorldGlobe({
             />
           ))}
           {points.map((point) => (
-            <Circle key={`${point.label}-pulse`} cx={point.x} cy={point.y} r={point.size} fill="#ef4444" opacity={0.16} />
+            <Circle key={`${point.id}-pulse`} cx={point.x} cy={point.y} r={point.size} fill="#ef4444" opacity={0.16} />
           ))}
           {points.map((point) => (
-            <Circle key={point.label} cx={point.x} cy={point.y} r={Math.max(4, point.size * 0.36)} fill="#ef4444" />
+            <Circle key={point.id} cx={point.x} cy={point.y} r={Math.max(4, point.size * 0.36)} fill="#ef4444" />
           ))}
 
           {[48, 116, 184, 620].map((x, index) => (
@@ -231,10 +232,10 @@ export function WorldGlobe({
 
         <View style={styles.legend}>
           {points.slice(0, 6).map((point) => (
-            <View key={`${point.label}-legend`} style={styles.legendRow}>
+            <View key={`${point.id}-legend`} style={styles.legendRow}>
               <View style={[styles.legendDot, { width: point.size * 0.7, height: point.size * 0.7 }]} />
               <Text style={styles.legendLabel}>{point.label}</Text>
-              <Text style={styles.legendValue}>{point.value.toLocaleString()}</Text>
+              <Text style={styles.legendValue}>{point.source === 'ship' ? 'ship' : point.region ?? 'region'}</Text>
             </View>
           ))}
         </View>

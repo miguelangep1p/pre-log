@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { Badge, Button, Card, CardTitle, DataTable, EmptyState, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-<<<<<<< HEAD
-import { api, uploadDataset } from '@/lib/api';
-=======
 import { datasetsApi } from '@/api/datasets/client';
+import { Badge, Button, Card, CardTitle, DataTable, EmptyState, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
 import { clearAnalyticsSessionCache } from '@/lib/analytics-session-cache';
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
 import { useSession } from '@/providers/session-provider';
 import { DatasetMetadata, DatasetValidationResult, UploadManifestEntry } from '@/types/contracts';
 
@@ -53,11 +49,11 @@ export default function UploadsScreen() {
       setLoading(true);
       try {
         const [nextDataset, nextUploads] = await Promise.all([
-          api.currentDataset(accessToken),
-          api.uploads(accessToken),
+          datasetsApi.current(accessToken),
+          datasetsApi.uploads(accessToken),
         ]);
-        setDataset(nextDataset);
-        setUploads(nextUploads);
+        setDataset(nextDataset.data);
+        setUploads(nextUploads.data);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las cargas');
@@ -75,11 +71,11 @@ export default function UploadsScreen() {
     }
 
     const [nextDataset, nextUploads] = await Promise.all([
-      api.currentDataset(accessToken),
-      api.uploads(accessToken),
+      datasetsApi.current(accessToken),
+      datasetsApi.uploads(accessToken),
     ]);
-    setDataset(nextDataset);
-    setUploads(nextUploads);
+    setDataset(nextDataset.data);
+    setUploads(nextUploads.data);
   }
 
   async function submitUpload() {
@@ -89,8 +85,8 @@ export default function UploadsScreen() {
 
     setBusy(true);
     try {
-      const nextResult = await uploadDataset(selectedFile, accessToken);
-      setResult(nextResult);
+      const nextResult = await datasetsApi.upload(accessToken, { file: selectedFile });
+      setResult(nextResult.data);
       setError(null);
       clearAnalyticsSessionCache();
       await refresh();
@@ -104,7 +100,7 @@ export default function UploadsScreen() {
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Cargando información del dataset..." />
+        <LoadingCard label="Cargando informacion del dataset..." />
       </PageScroll>
     );
   }
@@ -112,7 +108,7 @@ export default function UploadsScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Módulo 1"
+        eyebrow="Modulo 1"
         title="Carga de datos"
         description="Valida nombres de archivo, ingiere CSV/Excel y consolida todas las cargas en el dataset global."
       />
@@ -123,10 +119,10 @@ export default function UploadsScreen() {
         <StatCard label="Filas actuales" value={dataset ? dataset.rowCount.toLocaleString() : '0'} accent="#2563eb" detail="Consolidado" />
         <StatCard label="Cargas totales" value={dataset ? String(dataset.uploadCount) : '0'} accent="#7c3aed" detail="Historial" />
         <StatCard
-          label="Cobertura entrega tardía"
+          label="Cobertura entrega tardia"
           value={`${dataset?.coverage.lateDelivery.percentage.toFixed(2) ?? '0'}%`}
           accent="#dc2626"
-          detail="Módulo listo"
+          detail="Modulo listo"
         />
       </View>
 
@@ -138,7 +134,7 @@ export default function UploadsScreen() {
           </Text>
           {Platform.OS === 'web' ? (
             <View style={styles.uploadZone}>
-              <Text style={styles.uploadZoneTitle}>Arrastra tu dataset aquí</Text>
+              <Text style={styles.uploadZoneTitle}>Arrastra tu dataset aqui</Text>
               <Text style={styles.uploadZoneSubtitle}>o elige un archivo desde tu equipo</Text>
               <input
                 ref={(node) => {
@@ -153,14 +149,14 @@ export default function UploadsScreen() {
               />
               <Button
                 label={busy ? 'Subiendo...' : 'Enviar al backend'}
-                onPress={submitUpload}
+                onPress={() => void submitUpload()}
                 disabled={!selectedFile || busy}
               />
             </View>
           ) : (
             <EmptyState
               title="Carga solo en web"
-              description="Esta interfaz de carga está optimizada para Expo web. Usa el target web para subir archivos."
+              description="Esta interfaz de carga esta optimizada para Expo web. Usa el target web para subir archivos."
             />
           )}
           {selectedFile ? (
@@ -182,31 +178,18 @@ export default function UploadsScreen() {
 
       {result && (
         <Card>
-          <CardTitle>Último resultado de validación</CardTitle>
+          <CardTitle>Ultimo resultado de validacion</CardTitle>
           <Text style={styles.helpText}>
             Filas aceptadas: {result.acceptedRows} / {result.totalRows} | Insertadas: {result.insertedRows} |
             Actualizadas: {result.updatedRows}
           </Text>
           <View style={styles.badgeRow}>
-            <Badge
-              label={`Entrega tardía ${result.coverage.lateDelivery.percentage.toFixed(1)}%`}
-              tone="red"
-            />
-            <Badge
-              label={`Finanzas ${result.coverage.financialImpact.percentage.toFixed(1)}%`}
-              tone="purple"
-            />
-            <Badge
-              label={`Clientes ${result.coverage.customerDeterioration.percentage.toFixed(1)}%`}
-              tone="green"
-            />
-            {result.storageStatus === 'stored' ? (
-              <Badge label="Almacenado en R2" tone="green" />
-            ) : null}
+            <Badge label={`Entrega tardia ${result.coverage.lateDelivery.percentage.toFixed(1)}%`} tone="red" />
+            <Badge label={`Finanzas ${result.coverage.financialImpact.percentage.toFixed(1)}%`} tone="purple" />
+            <Badge label={`Clientes ${result.coverage.customerDeterioration.percentage.toFixed(1)}%`} tone="green" />
+            {result.storageStatus === 'stored' ? <Badge label="Almacenado en R2" tone="green" /> : null}
           </View>
-          {result.storageKey ? (
-            <Text style={styles.helpText}>Clave de almacenamiento: {result.storageKey}</Text>
-          ) : null}
+          {result.storageKey ? <Text style={styles.helpText}>Clave de almacenamiento: {result.storageKey}</Text> : null}
           {result.warnings.map((warning) => (
             <Text key={warning} style={styles.warning}>
               {warning}
@@ -219,11 +202,11 @@ export default function UploadsScreen() {
           ))}
           <DataTable
             columns={['Columna', 'Presente']}
-            rows={result.requiredColumns.map((item) => [item.column, item.present ? 'Sí' : 'No'])}
+            rows={result.requiredColumns.map((item) => [item.column, item.present ? 'Si' : 'No'])}
           />
           <CardTitle>Vista previa</CardTitle>
           <DataTable
-            columns={['Pedido', 'Cliente', 'Ventas', 'Completitud', 'Entrega tardía']}
+            columns={['Pedido', 'Cliente', 'Ventas', 'Completitud', 'Entrega tardia']}
             rows={result.previewRows.map((row) => [
               row.orderId,
               row.customerId ?? '-',
@@ -239,7 +222,7 @@ export default function UploadsScreen() {
         <CardTitle>Historial de cargas</CardTitle>
         {uploads.length > 0 ? (
           <DataTable
-            columns={['Archivo', 'Periodo', 'Filas', 'Insertadas', 'Actualizadas', 'Almacén', 'Subido por', 'Fecha']}
+            columns={['Archivo', 'Periodo', 'Filas', 'Insertadas', 'Actualizadas', 'Almacen', 'Subido por', 'Fecha']}
             rows={uploads.map((item) => [
               item.filename,
               item.detectedPeriod ?? '-',
@@ -252,7 +235,7 @@ export default function UploadsScreen() {
             ])}
           />
         ) : (
-          <EmptyState title="Sin cargas aún" description="Sube un dataset para construir la fuente consolidada de SILOC." />
+          <EmptyState title="Sin cargas aun" description="Sube un dataset para construir la fuente consolidada de SILOC." />
         )}
       </Card>
     </PageScroll>

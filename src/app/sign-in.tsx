@@ -1,11 +1,11 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
 
-import { appConfig } from '@/lib/config';
 import { Badge, Button, Card } from '@/components/app/ui';
+import { appConfig } from '@/lib/config';
 import { exchangeAuthorizationCode, useSession } from '@/providers/session-provider';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -17,26 +17,8 @@ export default function SignInScreen() {
   const discovery = AuthSession.useAutoDiscovery(appConfig.keycloakIssuer);
   const redirectUri = AuthSession.makeRedirectUri({ path: 'sign-in' });
 
-<<<<<<< HEAD
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
-=======
-  const socialProviders = useMemo(
-    () => appConfig.socialProviders.map((alias) => PROVIDER_PRESENTATIONS[alias]),
-    [],
-  );
-
-  async function startSignIn(providerAlias?: SocialProviderAlias) {
-    if (!discovery?.authorizationEndpoint || !discovery.tokenEndpoint) {
-      setLoginError('El servicio de autenticación de Keycloak aún no está disponible.');
-      return;
-    }
-
-    setBusyProvider(providerAlias ?? 'keycloak');
-    setLoginError(null);
-
-    const request = new AuthSession.AuthRequest({
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
       clientId: appConfig.keycloakClientId,
       redirectUri,
       responseType: AuthSession.ResponseType.Code,
@@ -52,7 +34,6 @@ export default function SignInScreen() {
         return;
       }
 
-<<<<<<< HEAD
       setBusy(true);
       try {
         const accessToken = await exchangeAuthorizationCode({
@@ -69,33 +50,6 @@ export default function SignInScreen() {
       } finally {
         setBusy(false);
       }
-=======
-      if (response.type === 'error') {
-        throw new Error(response.error?.description ?? response.error?.message ?? 'Error de autenticación');
-      }
-
-      if (response.type !== 'success') {
-        throw new Error('La autenticación se interrumpió antes de completarse.');
-      }
-
-      if (!request.codeVerifier) {
-        throw new Error('No se generó el verificador PKCE para la solicitud de autenticación.');
-      }
-
-      const tokenResponse = await exchangeAuthorizationCode({
-        code: response.params.code,
-        redirectUri,
-        codeVerifier: request.codeVerifier,
-        clientId: appConfig.keycloakClientId,
-        discovery: { tokenEndpoint: discovery.tokenEndpoint },
-      });
-
-      await completeSignIn(tokenResponse);
-    } catch (signInError) {
-      setLoginError(signInError instanceof Error ? signInError.message : 'Error de autenticación');
-    } finally {
-      setBusyProvider(null);
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
     }
 
     void handleResponse();
@@ -112,7 +66,8 @@ export default function SignInScreen() {
           <Badge label="SILOC v1" tone="blue" />
           <Text style={styles.heroTitle}>Business analytics for logistics operations.</Text>
           <Text style={styles.heroDescription}>
-            Upload CSV or Excel datasets, consolidate them into a single operational source, and explore late delivery, financial impact, and customer deterioration with protected access.
+            Upload CSV or Excel datasets, consolidate them into a single operational source, and explore predictive
+            modules with protected access.
           </Text>
           <View style={styles.metricRail}>
             <View style={styles.metricCard}>
@@ -121,7 +76,7 @@ export default function SignInScreen() {
             </View>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>1</Text>
-              <Text style={styles.metricLabel}>global consolidated dataset</Text>
+              <Text style={styles.metricLabel}>global dataset</Text>
             </View>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>OIDC</Text>
@@ -134,7 +89,7 @@ export default function SignInScreen() {
           <Text style={styles.kicker}>Authentication</Text>
           <Text style={styles.title}>Sign in to SILOC</Text>
           <Text style={styles.description}>
-            Use your Keycloak account to access uploads, consolidated datasets, and analytics modules.
+            Use your Keycloak account to access uploads, consolidated datasets, analytics modules, and alert tracking.
           </Text>
           <Text style={styles.hint}>Issuer: {appConfig.keycloakIssuer}</Text>
           {busy ? (
@@ -155,7 +110,7 @@ export default function SignInScreen() {
           {(loginError || error) && <Text style={styles.error}>{loginError ?? error}</Text>}
           <View style={styles.footerHints}>
             <Badge label="PKCE" tone="green" />
-            <Badge label="Expo web-first" tone="purple" />
+            <Badge label="Expo web" tone="purple" />
             <Badge label="JWT roles" tone="amber" />
           </View>
         </Card>

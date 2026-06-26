@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-<<<<<<< HEAD
-import { api } from '@/lib/api';
-=======
 import { analyticsApi } from '@/api/analytics/client';
 import { datasetsApi } from '@/api/datasets/client';
+import { WorldGlobe } from '@/components/app/dashboard/world-globe';
+import { PredictivePrioritizationCard } from '@/components/app/prediction/predictive-prioritization-card';
+import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
 import { formatCompactCurrency, formatCurrency, formatShare } from '@/lib/format-currency';
 import { MODULE_LABELS } from '@/lib/ui-labels';
->>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
 import { useSession } from '@/providers/session-provider';
-import { DashboardResponse, DatasetMetadata } from '@/types/contracts';
+import { predictivePrioritizationService } from '@/services/predictive-prioritization.service';
+import { DashboardResponse, DatasetMetadata, PredictionResult } from '@/types/contracts';
 
 export default function DashboardScreen() {
   const { accessToken } = useSession();
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [dataset, setDataset] = useState<DatasetMetadata | null>(null);
+  const [priorities, setPriorities] = useState<PredictionResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -28,12 +28,14 @@ export default function DashboardScreen() {
 
       setLoading(true);
       try {
-        const [nextDashboard, nextDataset] = await Promise.all([
-          api.dashboard(accessToken),
-          api.currentDataset(accessToken),
+        const [nextDashboard, nextDataset, nextPriorities] = await Promise.all([
+          analyticsApi.dashboard(accessToken),
+          datasetsApi.current(accessToken),
+          predictivePrioritizationService.getPrioritization(accessToken),
         ]);
-        setDashboard(nextDashboard);
-        setDataset(nextDataset);
+        setDashboard(nextDashboard.data);
+        setDataset(nextDataset.data);
+        setPriorities(nextPriorities);
         setError(null);
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el panel');
@@ -62,120 +64,43 @@ export default function DashboardScreen() {
   }
 
   const totalRevenue = dashboard.summary.totalRevenue;
-  const marketColors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+  const datasetLabel =
+    dataset.lastUpdatedAt != null
+      ? `Actualizado ${new Date(dataset.lastUpdatedAt).toLocaleDateString()}`
+      : `${dataset.rowCount.toLocaleString()} filas`;
   const readinessItems = [
     { label: MODULE_LABELS.lateDelivery, value: dataset.coverage.lateDelivery.percentage },
     { label: MODULE_LABELS.financialImpact, value: dataset.coverage.financialImpact.percentage },
     { label: MODULE_LABELS.customerDeterioration, value: dataset.coverage.customerDeterioration.percentage },
   ];
-  const datasetLabel =
-    dataset.lastUpdatedAt != null
-      ? `Actualizado ${new Date(dataset.lastUpdatedAt).toLocaleDateString()}`
-      : `${dataset.rowCount.toLocaleString()} filas`;
+  const marketColors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
 
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Visión general"
+        eyebrow="Vision general"
         title="Panel global"
         description="Vista en tiempo real del dataset consolidado de SILOC."
       />
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
         <StatCard label="Pedidos consolidados" value={dataset.rowCount.toLocaleString()} accent="#2563eb" detail="Datos" />
-        <StatCard label="Ingresos totales" value={formatCurrency(dashboard.summary.totalRevenue)} accent="#16a34a" detail="Ventas" />
+        <StatCard label="Ingresos totales" value={formatCurrency(totalRevenue)} accent="#16a34a" detail="Ventas" />
         <StatCard label="Tasa a tiempo" value={`${dashboard.summary.onTimeRate}%`} accent="#f59e0b" detail="SLA" />
         <StatCard label="Cargas" value={dataset.uploadCount.toString()} accent="#7c3aed" detail="Historial" />
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <Card style={[styles.heroCard, { flex: 1.35, minWidth: 320 }]}>
-          <View style={styles.heroHeader}>
-            <View>
-              <CardTitle>Centro de mercados</CardTitle>
-              <Text style={styles.heroText}>
-                Distribución de ingresos y preparación operativa del dataset activo de SILOC.
-              </Text>
-            </View>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>{datasetLabel}</Text>
-            </View>
-          </View>
+        <WorldGlobe globePoints={dashboard.globePoints} totalShipments={dashboard.summary.totalShipments} />
 
-          {dataset.rowCount === 0 ? (
-            <EmptyState
-              title="Sin datos consolidados"
-              description="Sube un CSV o XLSX en Cargas de datos para poblar ingresos, mercados y cobertura operativa."
-            />
-          ) : (
-            <>
-              <View style={styles.marketStage}>
-                <View style={styles.marketOrb}>
-                  <View style={styles.marketOrbInner}>
-                    <Text style={styles.marketOrbTitle}>Ingresos (ventas)</Text>
-                    <Text style={styles.marketOrbValue}>{formatCompactCurrency(totalRevenue)}</Text>
-                    <Text style={styles.marketOrbSubcopy}>
-                      {dashboard.summary.totalShipments.toLocaleString()} pedidos · {dashboard.summary.onTimeRate}% a tiempo
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.marketLegend}>
-                  {dashboard.marketBreakdown.length > 0 ? (
-                    dashboard.marketBreakdown.slice(0, 5).map((item, index) => (
-                      <View key={item.label} style={styles.marketLegendRow}>
-                        <View
-                          style={[
-                            styles.marketDot,
-                            { backgroundColor: marketColors[index % marketColors.length] },
-                          ]}
-                        />
-                        <Text style={styles.marketLabel}>{item.label}</Text>
-                        <Text style={styles.marketShare}>{formatShare(item.value, totalRevenue)}</Text>
-                        <Text style={styles.marketValue}>{formatCompactCurrency(item.value)}</Text>
-                      </View>
-                    ))
-                  ) : (
-                    <EmptyState
-                      title="Sin mercados"
-                      description="El dataset cargado no incluye valores en la columna Mercado."
-                    />
-                  )}
-                </View>
-              </View>
-
-              {/* <View style={styles.readinessBlock}>
-                <Text style={styles.readinessTitle}>Preparación operativa</Text>
-                <Text style={styles.readinessSubcopy}>
-                  {dataset.coverage.lateDelivery.eligible}/{dataset.coverage.lateDelivery.total} entrega ·{' '}
-                  {dataset.coverage.financialImpact.eligible}/{dataset.coverage.financialImpact.total} finanzas ·{' '}
-                  {dataset.coverage.customerDeterioration.eligible}/{dataset.coverage.customerDeterioration.total}{' '}
-                  clientes
-                </Text>
-                <MetricBarList
-                  items={readinessItems}
-                  color="#2563eb"
-                  formatValue={(value) => `${value.toFixed(1)}%`}
-                />
-              </View> */}
-            </>
-          )}
-        </Card>
-
-        {/* <Card style={{ flex: 1, minWidth: 280 }}>
-          <CardTitle>Cobertura por módulo</CardTitle>
+        <Card style={{ flex: 1, minWidth: 280 }}>
+          <CardTitle>Cobertura por modulo</CardTitle>
           <MetricBarList
-            items={[
-              { label: MODULE_LABELS.lateDelivery, value: dataset.coverage.lateDelivery.percentage },
-              { label: MODULE_LABELS.financialImpact, value: dataset.coverage.financialImpact.percentage },
-              {
-                label: MODULE_LABELS.customerDeterioration,
-                value: dataset.coverage.customerDeterioration.percentage,
-              },
-            ]}
+            items={readinessItems}
             color="#2563eb"
             formatValue={(value) => `${value.toFixed(2)}%`}
           />
-        </Card> */}
+        </Card>
 
         <Card style={{ flex: 1, minWidth: 280 }}>
           <CardTitle>Principales mercados por ingreso</CardTitle>
@@ -186,12 +111,60 @@ export default function DashboardScreen() {
               formatValue={(value) => formatCurrency(value)}
             />
           ) : (
-            <EmptyState title="Sin datos de mercado" description="Sube un dataset válido para poblar esta vista." />
+            <EmptyState title="Sin datos de mercado" description="Sube un dataset valido para poblar esta vista." />
           )}
         </Card>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+        <Card style={[styles.heroCard, { flex: 1.35, minWidth: 320 }]}>
+          <View style={styles.heroHeader}>
+            <View>
+              <CardTitle>Centro de mercados</CardTitle>
+              <Text style={styles.heroText}>
+                Distribucion de ingresos y preparacion operativa del dataset activo de SILOC.
+              </Text>
+            </View>
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>{datasetLabel}</Text>
+            </View>
+          </View>
+
+          {dataset.rowCount === 0 ? (
+            <EmptyState
+              title="Sin datos consolidados"
+              description="Sube un CSV o XLSX en Carga de datos para poblar ingresos, mercados y cobertura operativa."
+            />
+          ) : (
+            <View style={styles.marketStage}>
+              <View style={styles.marketOrb}>
+                <View style={styles.marketOrbInner}>
+                  <Text style={styles.marketOrbTitle}>Ingresos</Text>
+                  <Text style={styles.marketOrbValue}>{formatCompactCurrency(totalRevenue)}</Text>
+                  <Text style={styles.marketOrbSubcopy}>
+                    {dashboard.summary.totalShipments.toLocaleString()} pedidos · {dashboard.summary.onTimeRate}% a tiempo
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.marketLegend}>
+                {dashboard.marketBreakdown.slice(0, 5).map((item, index) => (
+                  <View key={item.label} style={styles.marketLegendRow}>
+                    <View
+                      style={[
+                        styles.marketDot,
+                        { backgroundColor: marketColors[index % marketColors.length] },
+                      ]}
+                    />
+                    <Text style={styles.marketLabel}>{item.label}</Text>
+                    <Text style={styles.marketShare}>{formatShare(item.value, totalRevenue)}</Text>
+                    <Text style={styles.marketValue}>{formatCompactCurrency(item.value)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+        </Card>
+
         <Card style={{ flex: 1, minWidth: 280 }}>
           <CardTitle>Regiones</CardTitle>
           <MetricBarList
@@ -202,7 +175,7 @@ export default function DashboardScreen() {
         </Card>
 
         <Card style={{ flex: 1, minWidth: 280 }}>
-          <CardTitle>Categorías</CardTitle>
+          <CardTitle>Categorias</CardTitle>
           <MetricBarList
             items={dashboard.categoryBreakdown}
             color="#ea580c"
@@ -212,8 +185,10 @@ export default function DashboardScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
+        <PredictivePrioritizationCard items={priorities} />
+
         <Card style={{ flex: 1, minWidth: 300 }}>
-          <CardTitle>Principales mercados por ingreso</CardTitle>
+          <CardTitle>Principales mercados</CardTitle>
           {dashboard.marketBreakdown.slice(0, 5).map((market, index) => (
             <View key={market.label} style={styles.rankRow}>
               <View style={styles.rankBadge}>
@@ -221,7 +196,7 @@ export default function DashboardScreen() {
               </View>
               <View style={styles.rankCopy}>
                 <Text style={styles.rankLabel}>{market.label}</Text>
-                <Text style={styles.rankSubcopy}>Concentración de ingresos</Text>
+                <Text style={styles.rankSubcopy}>Concentracion de ingresos</Text>
               </View>
               <Text style={styles.rankValue}>{formatCompactCurrency(market.value)}</Text>
             </View>
@@ -231,7 +206,7 @@ export default function DashboardScreen() {
         <Card style={{ flex: 1, minWidth: 300 }}>
           <CardTitle>Resumen operativo</CardTitle>
           <View style={styles.snapshotRow}>
-            <Text style={styles.snapshotLabel}>Pedidos tardíos</Text>
+            <Text style={styles.snapshotLabel}>Pedidos tardios</Text>
             <Text style={styles.snapshotValue}>{dashboard.summary.lateOrders}</Text>
           </View>
           <View style={styles.snapshotRow}>
@@ -366,23 +341,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     minWidth: 72,
     textAlign: 'right',
-  },
-  readinessBlock: {
-    marginTop: 20,
-    gap: 10,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-  },
-  readinessTitle: {
-    color: '#0f172a',
-    fontWeight: '800',
-    fontSize: 15,
-  },
-  readinessSubcopy: {
-    color: '#64748b',
-    fontSize: 12,
-    lineHeight: 18,
   },
   rankRow: {
     flexDirection: 'row',
