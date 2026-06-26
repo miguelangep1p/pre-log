@@ -46,7 +46,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       removeStoredValue(STORAGE_KEY);
       setAccessToken(null);
       setUser(null);
-      setError(restoreError instanceof Error ? restoreError.message : 'Failed to restore session');
+      setError(restoreError instanceof Error ? restoreError.message : 'No se pudo restaurar la sesión');
       setStatus('unauthenticated');
     }
   }

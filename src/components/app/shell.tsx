@@ -4,12 +4,40 @@ import { usePathname, useRouter } from 'expo-router';
 
 import { useSession } from '@/providers/session-provider';
 
+<<<<<<< HEAD
 const navItems = [
   { href: '/dashboard', label: 'Dashboard Global', short: 'Dashboard' },
   { href: '/uploads', label: 'Carga de Datos', short: 'Uploads' },
   { href: '/late-delivery', label: 'Riesgo de Entrega', short: 'Entrega' },
   { href: '/financial-impact', label: 'Impacto Financiero', short: 'Finanzas' },
   { href: '/customer-deterioration', label: 'Deterioro del Cliente', short: 'Clientes' },
+=======
+const navGroups = [
+  {
+    title: 'Principal',
+    items: [
+      { href: '/dashboard', label: 'Panel global', short: 'Panel' },
+      { href: '/uploads', label: 'Carga de Datos', short: 'Carga' },
+    ],
+  },
+  {
+    title: 'Análisis predictivo',
+    items: [
+      { href: '/late-delivery', label: 'Riesgo de Entrega', short: 'Entrega' },
+      { href: '/financial-impact', label: 'Impacto Financiero', short: 'Finanzas' },
+      { href: '/customer-deterioration', label: 'Deterioro del Cliente', short: 'Clientes' },
+      { href: '/alerts-analytics', label: 'Análisis de alertas', short: 'Alertas +' },
+    ],
+  },
+  {
+    title: 'Automatización',
+    items: [
+      { href: '/automation', label: 'Automatización ETL', short: 'ETL' },
+      { href: '/alerts', label: 'Gestión de alertas', short: 'Gestión' },
+      { href: '/alert-log', label: 'Bitácora de alertas', short: 'Bitácora' },
+    ],
+  },
+>>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
 ];
 
 export function AppShell({ children }: PropsWithChildren) {
@@ -52,7 +80,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <View style={styles.versionCard}>
           <Text style={styles.versionText}>Versión 1.0.0</Text>
           <Text style={styles.userText}>
-            {user?.preferredUsername ?? user?.email ?? 'Authenticated'}
+            {user?.preferredUsername ?? user?.email ?? 'Autenticado'}
           </Text>
         </View>
         <Pressable
@@ -61,7 +89,7 @@ export function AppShell({ children }: PropsWithChildren) {
             router.replace('/sign-in');
           }}
           style={styles.signOutButton}>
-          <Text style={styles.signOutLabel}>Sign out</Text>
+          <Text style={styles.signOutLabel}>Cerrar sesión</Text>
         </Pressable>
       </View>
     </View>

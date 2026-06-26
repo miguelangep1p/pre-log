@@ -21,7 +21,7 @@ export default function AlertsAnalyticsScreen() {
         setAnalytics(await alertAnalyticsService.getAnalytics(accessToken));
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar analitica');
+        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el análisis');
       } finally {
         setLoading(false);
       }
@@ -33,7 +33,7 @@ export default function AlertsAnalyticsScreen() {
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Cargando analitica de alertas..." />
+        <LoadingCard label="Cargando análisis de alertas..." />
       </PageScroll>
     );
   }
@@ -41,7 +41,7 @@ export default function AlertsAnalyticsScreen() {
   if (error || !analytics) {
     return (
       <PageScroll>
-        <EmptyState title="Analitica no disponible" description={error ?? 'Sin datos'} />
+        <EmptyState title="Análisis no disponible" description={error ?? 'Sin datos'} />
       </PageScroll>
     );
   }
@@ -49,16 +49,16 @@ export default function AlertsAnalyticsScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Analisis Predictivo"
-        title="Analisis de Alertas"
-        description="Metrica operativa generada desde la bitacora de alertas."
+        eyebrow="Análisis predictivo"
+        title="Análisis de alertas"
+        description="Métrica operativa generada desde la bitácora de alertas."
       />
 
       <View style={styles.statRow}>
         <StatCard label="Enviadas hoy" value={analytics.sentToday.toString()} accent="#16a34a" detail="Hoy" />
         <StatCard label="Fallidas" value={analytics.failed.toString()} accent="#dc2626" detail="Error" />
-        <StatCard label="Leidas" value={analytics.read.toString()} accent="#2563eb" detail="Confirmadas" />
-        <StatCard label="Clientes criticos" value={analytics.criticalClients.toString()} accent="#f97316" detail="Riesgo" />
+        <StatCard label="Leídas" value={analytics.read.toString()} accent="#2563eb" detail="Confirmadas" />
+        <StatCard label="Clientes críticos" value={analytics.criticalClients.toString()} accent="#f97316" detail="Riesgo" />
       </View>
 
       <View style={styles.grid}>
@@ -71,7 +71,7 @@ export default function AlertsAnalyticsScreen() {
           <MetricBarList items={analytics.alertsByStatus} color="#16a34a" formatValue={(value) => value.toString()} />
         </Card>
         <Card style={styles.panel}>
-          <CardTitle>Ultimos 7 dias</CardTitle>
+          <CardTitle>Últimos 7 días</CardTitle>
           <MetricBarList items={analytics.alertsLast7Days} color="#f97316" formatValue={(value) => value.toString()} />
         </Card>
       </View>
@@ -82,7 +82,7 @@ export default function AlertsAnalyticsScreen() {
           <EmptyState title="Sin recurrencia" description="No hay clientes con alertas para analizar." />
         ) : (
           <DataTable
-            columns={['Cliente', 'Alertas', 'Ultima alerta', 'Riesgo actual', 'Accion recomendada']}
+            columns={['Cliente', 'Alertas', 'Última alerta', 'Riesgo actual', 'Acción recomendada']}
             rows={analytics.topClients.map((client) => [
               client.clientName,
               client.alertCount.toString(),

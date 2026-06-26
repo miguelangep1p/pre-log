@@ -2,12 +2,27 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge, Button, Card, CardTitle, DataTable, EmptyState, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+<<<<<<< HEAD
 import { api, uploadDataset } from '@/lib/api';
+=======
+import { datasetsApi } from '@/api/datasets/client';
+import { clearAnalyticsSessionCache } from '@/lib/analytics-session-cache';
+>>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
 import { useSession } from '@/providers/session-provider';
 import { DatasetMetadata, DatasetValidationResult, UploadManifestEntry } from '@/types/contracts';
 
 const FILE_NAME_REGEX =
-  /^(?<dataset>[a-z0-9_-]+)_(?<year>20\d{2})(?:-(?<month>0[1-9]|1[0-2]))?\.(?<ext>csv|xlsx|xls)$/i;
+  /^(?<dataset>[a-z0-9_-]+)_(?<year>20\d{2})(?:-(?<month>0[1-9]|1[0-2]))?\.(?<ext>csv|xlsx)$/i;
+
+function formatStorageLabel(entry: Pick<UploadManifestEntry, 'storageStatus' | 'storageKey'>): string {
+  if (entry.storageStatus === 'stored') {
+    return entry.storageKey ? `R2: ${entry.storageKey}` : 'Almacenado en R2';
+  }
+  if (entry.storageStatus === 'failed') {
+    return 'Error en R2';
+  }
+  return '-';
+}
 
 export default function UploadsScreen() {
   const { accessToken } = useSession();
@@ -26,7 +41,7 @@ export default function UploadsScreen() {
     }
     return FILE_NAME_REGEX.test(selectedFile.name)
       ? null
-      : 'Expected a filename with date, for example dataset_2025.csv or dataset_2025-01.xlsx.';
+      : 'Se espera un nombre con fecha, por ejemplo dataset_2025.csv o dataset_2025-01.xlsx.';
   }, [selectedFile]);
 
   useEffect(() => {
@@ -45,7 +60,7 @@ export default function UploadsScreen() {
         setUploads(nextUploads);
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load uploads');
+        setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las cargas');
       } finally {
         setLoading(false);
       }
@@ -77,9 +92,10 @@ export default function UploadsScreen() {
       const nextResult = await uploadDataset(selectedFile, accessToken);
       setResult(nextResult);
       setError(null);
+      clearAnalyticsSessionCache();
       await refresh();
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Upload failed');
+      setError(uploadError instanceof Error ? uploadError.message : 'Error al subir el archivo');
     } finally {
       setBusy(false);
     }
@@ -88,7 +104,7 @@ export default function UploadsScreen() {
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Loading dataset information..." />
+        <LoadingCard label="Cargando información del dataset..." />
       </PageScroll>
     );
   }
@@ -97,38 +113,38 @@ export default function UploadsScreen() {
     <PageScroll>
       <PageHeader
         eyebrow="Módulo 1"
-        title="Dataset Uploads"
-        description="Validate filenames, ingest CSV/Excel files, and consolidate all uploads into the global dataset."
+        title="Carga de datos"
+        description="Valida nombres de archivo, ingiere CSV/Excel y consolida todas las cargas en el dataset global."
       />
 
-      {error && <EmptyState title="Upload issue" description={error} />}
+      {error && <EmptyState title="Problema con la carga" description={error} />}
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <StatCard label="Current Rows" value={dataset ? dataset.rowCount.toLocaleString() : '0'} accent="#2563eb" detail="Merged" />
-        <StatCard label="Total Uploads" value={dataset ? String(dataset.uploadCount) : '0'} accent="#7c3aed" detail="History" />
+        <StatCard label="Filas actuales" value={dataset ? dataset.rowCount.toLocaleString() : '0'} accent="#2563eb" detail="Consolidado" />
+        <StatCard label="Cargas totales" value={dataset ? String(dataset.uploadCount) : '0'} accent="#7c3aed" detail="Historial" />
         <StatCard
-          label="Late Delivery Coverage"
+          label="Cobertura entrega tardía"
           value={`${dataset?.coverage.lateDelivery.percentage.toFixed(2) ?? '0'}%`}
           accent="#dc2626"
-          detail="Module ready"
+          detail="Módulo listo"
         />
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
         <Card style={styles.uploadPanel}>
-          <CardTitle>Upload a dataset</CardTitle>
+          <CardTitle>Subir dataset</CardTitle>
           <Text style={styles.helpText}>
-            Accepted formats: CSV, XLSX, XLS. The frontend validates filename format before sending the file to the backend.
+            Formatos aceptados: CSV y XLSX. El frontend valida el nombre del archivo antes de enviarlo al backend.
           </Text>
           {Platform.OS === 'web' ? (
             <View style={styles.uploadZone}>
-              <Text style={styles.uploadZoneTitle}>Drag your dataset here</Text>
-              <Text style={styles.uploadZoneSubtitle}>or choose a file from your computer</Text>
+              <Text style={styles.uploadZoneTitle}>Arrastra tu dataset aquí</Text>
+              <Text style={styles.uploadZoneSubtitle}>o elige un archivo desde tu equipo</Text>
               <input
                 ref={(node) => {
                   inputRef.current = node;
                 }}
-                accept=".csv,.xlsx,.xls"
+                accept=".csv,.xlsx"
                 type="file"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
@@ -136,15 +152,15 @@ export default function UploadsScreen() {
                 }}
               />
               <Button
-                label={busy ? 'Uploading...' : 'Send to backend'}
+                label={busy ? 'Subiendo...' : 'Enviar al backend'}
                 onPress={submitUpload}
                 disabled={!selectedFile || busy}
               />
             </View>
           ) : (
             <EmptyState
-              title="Web-first uploader"
-              description="This v1 upload UI is optimized for Expo web. Use the web target to upload files."
+              title="Carga solo en web"
+              description="Esta interfaz de carga está optimizada para Expo web. Usa el target web para subir archivos."
             />
           )}
           {selectedFile ? (
@@ -156,35 +172,41 @@ export default function UploadsScreen() {
         </Card>
 
         <Card style={styles.rulesPanel}>
-          <CardTitle>Upload rules</CardTitle>
-          <Badge label="CSV / XLSX / XLS" tone="slate" />
-          <Text style={styles.helpText}>Use filenames with dates, for example `orders_2025.csv` or `orders_2025-02.xlsx`.</Text>
-          <Text style={styles.helpText}>The backend consolidates all uploads into one global dataset with UPSERT by `Order Id`.</Text>
-          <Text style={styles.helpText}>Incoming null values do not overwrite existing non-null fields.</Text>
+          <CardTitle>Reglas de carga</CardTitle>
+          <Badge label="CSV / XLSX" tone="slate" />
+          <Text style={styles.helpText}>Usa nombres con fecha, por ejemplo `dataset_2025.csv` o `dataset_2025-02.xlsx`.</Text>
+          <Text style={styles.helpText}>El backend consolida todas las cargas en un dataset global con UPSERT por `Order Id`.</Text>
+          <Text style={styles.helpText}>Los valores nulos entrantes no sobrescriben campos existentes con datos.</Text>
         </Card>
       </View>
 
       {result && (
         <Card>
-          <CardTitle>Last validation result</CardTitle>
+          <CardTitle>Último resultado de validación</CardTitle>
           <Text style={styles.helpText}>
-            Accepted rows: {result.acceptedRows} / {result.totalRows} | Inserted: {result.insertedRows} |
-            Updated: {result.updatedRows}
+            Filas aceptadas: {result.acceptedRows} / {result.totalRows} | Insertadas: {result.insertedRows} |
+            Actualizadas: {result.updatedRows}
           </Text>
           <View style={styles.badgeRow}>
             <Badge
-              label={`Late Delivery ${result.coverage.lateDelivery.percentage.toFixed(1)}%`}
+              label={`Entrega tardía ${result.coverage.lateDelivery.percentage.toFixed(1)}%`}
               tone="red"
             />
             <Badge
-              label={`Financial ${result.coverage.financialImpact.percentage.toFixed(1)}%`}
+              label={`Finanzas ${result.coverage.financialImpact.percentage.toFixed(1)}%`}
               tone="purple"
             />
             <Badge
-              label={`Customer ${result.coverage.customerDeterioration.percentage.toFixed(1)}%`}
+              label={`Clientes ${result.coverage.customerDeterioration.percentage.toFixed(1)}%`}
               tone="green"
             />
+            {result.storageStatus === 'stored' ? (
+              <Badge label="Almacenado en R2" tone="green" />
+            ) : null}
           </View>
+          {result.storageKey ? (
+            <Text style={styles.helpText}>Clave de almacenamiento: {result.storageKey}</Text>
+          ) : null}
           {result.warnings.map((warning) => (
             <Text key={warning} style={styles.warning}>
               {warning}
@@ -196,40 +218,41 @@ export default function UploadsScreen() {
             </Text>
           ))}
           <DataTable
-            columns={['Column', 'Present']}
-            rows={result.requiredColumns.map((item) => [item.column, item.present ? 'Yes' : 'No'])}
+            columns={['Columna', 'Presente']}
+            rows={result.requiredColumns.map((item) => [item.column, item.present ? 'Sí' : 'No'])}
           />
-          <CardTitle>Preview</CardTitle>
+          <CardTitle>Vista previa</CardTitle>
           <DataTable
-            columns={['Order', 'Customer', 'Sales', 'Completeness', 'Late Delivery']}
+            columns={['Pedido', 'Cliente', 'Ventas', 'Completitud', 'Entrega tardía']}
             rows={result.previewRows.map((row) => [
               row.orderId,
               row.customerId ?? '-',
               row.sales?.toString() ?? '-',
               `${row.completeness}%`,
-              row.availability.lateDelivery ? 'Available' : 'Missing fields',
+              row.availability.lateDelivery ? 'Disponible' : 'Campos faltantes',
             ])}
           />
         </Card>
       )}
 
       <Card>
-        <CardTitle>Upload history</CardTitle>
+        <CardTitle>Historial de cargas</CardTitle>
         {uploads.length > 0 ? (
           <DataTable
-            columns={['Filename', 'Period', 'Rows', 'Inserted', 'Updated', 'Uploaded By', 'At']}
+            columns={['Archivo', 'Periodo', 'Filas', 'Insertadas', 'Actualizadas', 'Almacén', 'Subido por', 'Fecha']}
             rows={uploads.map((item) => [
               item.filename,
               item.detectedPeriod ?? '-',
               item.acceptedRows.toString(),
               item.insertedRows.toString(),
               item.updatedRows.toString(),
+              formatStorageLabel(item),
               item.uploadedBy,
               new Date(item.uploadedAt).toLocaleString(),
             ])}
           />
         ) : (
-          <EmptyState title="No uploads yet" description="Upload a dataset to build the consolidated SILOC source." />
+          <EmptyState title="Sin cargas aún" description="Sube un dataset para construir la fuente consolidada de SILOC." />
         )}
       </Card>
     </PageScroll>

@@ -17,8 +17,26 @@ export default function SignInScreen() {
   const discovery = AuthSession.useAutoDiscovery(appConfig.keycloakIssuer);
   const redirectUri = AuthSession.makeRedirectUri({ path: 'sign-in' });
 
+<<<<<<< HEAD
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
     {
+=======
+  const socialProviders = useMemo(
+    () => appConfig.socialProviders.map((alias) => PROVIDER_PRESENTATIONS[alias]),
+    [],
+  );
+
+  async function startSignIn(providerAlias?: SocialProviderAlias) {
+    if (!discovery?.authorizationEndpoint || !discovery.tokenEndpoint) {
+      setLoginError('El servicio de autenticación de Keycloak aún no está disponible.');
+      return;
+    }
+
+    setBusyProvider(providerAlias ?? 'keycloak');
+    setLoginError(null);
+
+    const request = new AuthSession.AuthRequest({
+>>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
       clientId: appConfig.keycloakClientId,
       redirectUri,
       responseType: AuthSession.ResponseType.Code,
@@ -34,6 +52,7 @@ export default function SignInScreen() {
         return;
       }
 
+<<<<<<< HEAD
       setBusy(true);
       try {
         const accessToken = await exchangeAuthorizationCode({
@@ -50,6 +69,33 @@ export default function SignInScreen() {
       } finally {
         setBusy(false);
       }
+=======
+      if (response.type === 'error') {
+        throw new Error(response.error?.description ?? response.error?.message ?? 'Error de autenticación');
+      }
+
+      if (response.type !== 'success') {
+        throw new Error('La autenticación se interrumpió antes de completarse.');
+      }
+
+      if (!request.codeVerifier) {
+        throw new Error('No se generó el verificador PKCE para la solicitud de autenticación.');
+      }
+
+      const tokenResponse = await exchangeAuthorizationCode({
+        code: response.params.code,
+        redirectUri,
+        codeVerifier: request.codeVerifier,
+        clientId: appConfig.keycloakClientId,
+        discovery: { tokenEndpoint: discovery.tokenEndpoint },
+      });
+
+      await completeSignIn(tokenResponse);
+    } catch (signInError) {
+      setLoginError(signInError instanceof Error ? signInError.message : 'Error de autenticación');
+    } finally {
+      setBusyProvider(null);
+>>>>>>> 1962fcc1ce574d202e802c0fb17b0b4cff780720
     }
 
     void handleResponse();

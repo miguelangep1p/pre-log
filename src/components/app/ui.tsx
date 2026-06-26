@@ -194,7 +194,7 @@ export function EmptyState({
   );
 }
 
-export function LoadingCard({ label = 'Loading data...' }: { label?: string }) {
+export function LoadingCard({ label = 'Cargando datos...' }: { label?: string }) {
   return (
     <Card style={styles.loadingCard}>
       <ActivityIndicator color="#2563eb" />

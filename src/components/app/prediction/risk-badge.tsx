@@ -6,7 +6,7 @@ export function RiskBadge({ riskLevel }: { riskLevel: RiskLevel }) {
     low: 'Bajo',
     medium: 'Medio',
     high: 'Alto',
-    critical: 'Critico',
+    critical: 'Crítico',
   }[riskLevel];
 
   const tone = riskLevel === 'critical' || riskLevel === 'high' ? 'red' : riskLevel === 'medium' ? 'amber' : 'green';
