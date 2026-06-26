@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { WorldGlobe } from '@/components/app/dashboard/world-globe';
 import { PredictivePrioritizationCard } from '@/components/app/prediction/predictive-prioritization-card';
 import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
 import { analyticsApi } from '@/api/analytics/client';
@@ -76,45 +77,7 @@ export default function DashboardScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <Card style={[styles.heroCard, { flex: 1.35, minWidth: 320 }]}>
-          <View style={styles.heroHeader}>
-            <View>
-              <CardTitle>Market Command Center</CardTitle>
-              <Text style={styles.heroText}>
-                Consolidated revenue distribution and operational readiness across the active SILOC dataset.
-              </Text>
-            </View>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>Live dataset</Text>
-            </View>
-          </View>
-          <View style={styles.marketStage}>
-            <View style={styles.marketOrb}>
-              <View style={styles.marketOrbInner}>
-                <Text style={styles.marketOrbTitle}>Revenue</Text>
-                <Text style={styles.marketOrbValue}>
-                  ${(dashboard.summary.totalRevenue / 1000000).toFixed(1)}M
-                </Text>
-              </View>
-            </View>
-            <View style={styles.marketLegend}>
-              {dashboard.marketBreakdown.slice(0, 5).map((item, index) => (
-                <View key={item.label} style={styles.marketLegendRow}>
-                  <View
-                    style={[
-                      styles.marketDot,
-                      { backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'][index % 5] },
-                    ]}
-                  />
-                  <Text style={styles.marketLabel}>{item.label}</Text>
-                  <Text style={styles.marketValue}>
-                    ${(item.value / 1000000).toFixed(1)}M
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </Card>
+        <WorldGlobe regions={dashboard.regionBreakdown} totalShipments={dashboard.summary.totalShipments} />
 
         <Card style={{ flex: 1, minWidth: 280 }}>
           <CardTitle>Coverage by Module</CardTitle>
@@ -218,99 +181,6 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroCard: {
-    backgroundColor: '#ffffff',
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    flexWrap: 'wrap',
-  },
-  heroText: {
-    color: '#475569',
-    maxWidth: 420,
-    lineHeight: 20,
-  },
-  heroBadge: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    backgroundColor: '#dbeafe',
-  },
-  heroBadgeText: {
-    color: '#1d4ed8',
-    fontWeight: '700',
-    fontSize: 12,
-  },
-  marketStage: {
-    flexDirection: 'row',
-    gap: 20,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
-  marketOrb: {
-    width: 260,
-    height: 260,
-    borderRadius: 999,
-    backgroundColor: '#0f172a',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#0f172a',
-    shadowOpacity: 0.25,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-  },
-  marketOrbInner: {
-    width: 176,
-    height: 176,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(37,99,235,0.18)',
-    padding: 16,
-  },
-  marketOrbTitle: {
-    color: '#cbd5e1',
-    fontSize: 14,
-    marginBottom: 6,
-  },
-  marketOrbValue: {
-    color: '#ffffff',
-    fontSize: 32,
-    fontWeight: '800',
-  },
-  marketLegend: {
-    flex: 1,
-    minWidth: 240,
-    gap: 12,
-  },
-  marketLegendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: '#f8fafc',
-  },
-  marketDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 999,
-  },
-  marketLabel: {
-    flex: 1,
-    color: '#1f2937',
-    fontWeight: '600',
-  },
-  marketValue: {
-    color: '#0f172a',
-    fontWeight: '700',
-  },
   rankRow: {
     flexDirection: 'row',
     alignItems: 'center',

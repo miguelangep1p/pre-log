@@ -268,6 +268,7 @@ export interface AlertEventTimeline {
 export interface AlertLog {
   id: string;
   clientName: string;
+  clientPhone?: string | null;
   orderId?: string;
   alertType: string;
   riskLevel: RiskLevel;

@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Linking from 'expo-linking';
 
 import { ProbabilityBar } from '@/components/app/prediction/probability-bar';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { StatusBadge } from '@/components/app/shared/status-badge';
-import { Card, CardTitle } from '@/components/app/ui';
+import { Button, Card, CardTitle, InlineInput } from '@/components/app/ui';
+import { whatsappDirectoryService } from '@/services/whatsapp-directory.service';
 import { AlertDetail } from '@/types/contracts';
 
 export function AlertDetailModal({
@@ -15,6 +18,53 @@ export function AlertDetailModal({
   visible: boolean;
   onClose: () => void;
 }) {
+  const [phone, setPhone] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!detail) {
+      setPhone('');
+      setFeedback(null);
+      return;
+    }
+
+    setPhone(whatsappDirectoryService.getPhone(detail.clientName, detail.clientPhone));
+    setFeedback(null);
+  }, [detail]);
+
+  function savePhone() {
+    if (!detail) return;
+    const normalized = whatsappDirectoryService.savePhone(detail.clientName, phone);
+    if (!normalized) {
+      setFeedback('Ingresa un numero valido antes de guardarlo.');
+      return;
+    }
+
+    setPhone(normalized);
+    setFeedback('Numero guardado para proximas alertas.');
+  }
+
+  async function openWhatsApp() {
+    if (!detail) return;
+
+    const normalized = whatsappDirectoryService.normalizePhone(phone);
+    if (!normalized) {
+      setFeedback('Falta registrar el numero de WhatsApp del cliente.');
+      return;
+    }
+
+    whatsappDirectoryService.savePhone(detail.clientName, normalized);
+    setPhone(normalized);
+    setFeedback(null);
+
+    const url = `https://wa.me/${normalized}?text=${encodeURIComponent(detail.message)}`;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setFeedback('No fue posible abrir WhatsApp en este dispositivo.');
+    }
+  }
+
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -48,6 +98,18 @@ export function AlertDetailModal({
               <Info label="Factor principal" value={detail.mainFactor} />
               <Info label="Recomendacion" value={detail.recommendation} />
               <Info label="Mensaje enviado" value={detail.message} />
+              <View style={styles.whatsappBlock}>
+                <Text style={styles.infoLabel}>WhatsApp del cliente</Text>
+                <View style={styles.whatsappRow}>
+                  <InlineInput value={phone} onChangeText={setPhone} placeholder="51999999999" width={240} />
+                  <Button label="Guardar numero" variant="secondary" onPress={savePhone} />
+                  <Button label="Enviar por WhatsApp" onPress={() => void openWhatsApp()} />
+                </View>
+                <Text style={styles.helpText}>
+                  Usa el codigo de pais y sin espacios. El mensaje abre WhatsApp Web o la app nativa segun el dispositivo.
+                </Text>
+                {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
+              </View>
               <View style={styles.timeline}>
                 <Text style={styles.infoLabel}>Linea de tiempo</Text>
                 {detail.timeline.map((event) => (
@@ -127,6 +189,24 @@ const styles = StyleSheet.create({
   },
   timeline: {
     gap: 10,
+  },
+  whatsappBlock: {
+    gap: 8,
+  },
+  whatsappRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    alignItems: 'center',
+  },
+  helpText: {
+    color: '#64748b',
+    fontSize: 12,
+  },
+  feedbackText: {
+    color: '#0369a1',
+    fontSize: 12,
+    fontWeight: '700',
   },
   timelineRow: {
     flexDirection: 'row',
