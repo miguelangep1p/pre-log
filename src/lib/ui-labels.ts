@@ -9,7 +9,7 @@ const RISK_LEVEL_LABELS: Record<string, string> = {
   MEDIUM: 'Medio',
   LOW: 'Bajo',
   Todos: 'Todos',
-  critical: 'Crítico',
+  critical: 'Critico',
   high: 'Alto',
   medium: 'Medio',
   low: 'Bajo',
@@ -17,15 +17,20 @@ const RISK_LEVEL_LABELS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  generado: 'Generado',
+  todos: 'Todos',
   pendiente: 'Pendiente',
   enviado: 'Enviado',
   fallido: 'Fallido',
-  leido: 'Leído',
+  leido: 'Leido',
+  nueva: 'Nueva',
+  en_revision: 'En revision',
+  resuelta: 'Resuelta',
+  cerrada: 'Cerrada',
+  descartada: 'Descartada',
   exitosa: 'Exitosa',
   fallida: 'Fallida',
   en_proceso: 'En proceso',
-  automatica: 'Automática',
+  automatica: 'Automatica',
   manual: 'Manual',
 };
 
@@ -59,8 +64,12 @@ export function labelFrequency(value: string): string {
   return FREQUENCY_LABELS[value] ?? value.replaceAll('_', ' ');
 }
 
+export function labelAlertModule(value: keyof typeof MODULE_LABELS | string): string {
+  return MODULE_LABELS[value as keyof typeof MODULE_LABELS] ?? value;
+}
+
 export function labelYesNo(value: boolean): string {
-  return value ? 'Sí' : 'No';
+  return value ? 'Si' : 'No';
 }
 
 export function labelAvailability(ready: boolean): string {

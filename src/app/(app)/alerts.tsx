@@ -5,7 +5,7 @@ import { AlertTemplateModal } from '@/components/app/alerts/alert-template-modal
 import { EmailSettingsCard } from '@/components/app/alerts/email-settings-card';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { Badge, Button, Card, CardTitle, EmptyState, LoadingCard, PageHeader, PageScroll } from '@/components/app/ui';
-import { labelChannel, labelFrequency } from '@/lib/ui-labels';
+import { labelAlertModule, labelChannel, labelFrequency } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { alertsService } from '@/services/alerts.service';
 import { AlertConfig, AlertEmailSettings } from '@/types/contracts';
@@ -96,6 +96,8 @@ export default function AlertsScreen() {
             </View>
 
             <View style={styles.metaRow}>
+              <Info label="Codigo" value={config.id} />
+              <Info label="Modulo" value={labelAlertModule(config.sourceModule)} />
               <Info label="Canal" value={labelChannel(config.channel)} />
               <View style={styles.info}>
                 <Text style={styles.label}>Umbral</Text>

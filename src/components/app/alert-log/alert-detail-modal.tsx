@@ -5,14 +5,17 @@ import { ProbabilityBar } from '@/components/app/prediction/probability-bar';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { StatusBadge } from '@/components/app/shared/status-badge';
 import { Button, Card, CardTitle, InlineInput } from '@/components/app/ui';
+import { labelAlertModule } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { alertLogService } from '@/services/alert-log.service';
-import { AlertDetail } from '@/types/contracts';
+import { AlertDetail, AlertOperationalStatus } from '@/types/contracts';
 
 function normalizeDisplayPhone(value?: string | null) {
   if (!value) return '';
   return value.replace(/\D/g, '');
 }
+
+const OPERATIONAL_ACTIONS: AlertOperationalStatus[] = ['en_revision', 'resuelta', 'cerrada', 'descartada'];
 
 export function AlertDetailModal({
   detail,
@@ -28,8 +31,7 @@ export function AlertDetailModal({
   const { accessToken } = useSession();
   const [phone, setPhone] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [sendingEmail, setSendingEmail] = useState(false);
-  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   useEffect(() => {
     if (!detail) {
@@ -42,29 +44,65 @@ export function AlertDetailModal({
     setFeedback(null);
   }, [detail]);
 
+  async function refreshCurrent() {
+    if (!detail || !accessToken) return;
+    const updated = await alertLogService.getDetail(accessToken, detail.id);
+    onUpdated?.(updated);
+  }
+
   async function sendByChannel(channel: 'email' | 'whatsapp') {
     if (!detail || !accessToken) return;
-
     if (channel === 'whatsapp' && !normalizeDisplayPhone(phone)) {
       return;
     }
 
-    const setSending = channel === 'email' ? setSendingEmail : setSendingWhatsApp;
-    setSending(true);
+    setBusyAction(channel);
     setFeedback(null);
-
     try {
       await alertLogService.dispatch(accessToken, detail.id, {
         channel,
         phone: channel === 'whatsapp' ? normalizeDisplayPhone(phone) : undefined,
       });
-      const updated = await alertLogService.getDetail(accessToken, detail.id);
-      onUpdated?.(updated);
-      setFeedback('Enviado correctamente');
+      await refreshCurrent();
+      setFeedback('Notificacion enviada correctamente');
     } catch {
-      setFeedback(null);
+      setFeedback('No se pudo enviar la notificacion');
     } finally {
-      setSending(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function updateOperationalStatus(nextStatus: AlertOperationalStatus) {
+    if (!detail || !accessToken) return;
+    setBusyAction(nextStatus);
+    setFeedback(null);
+    try {
+      const updated = await alertLogService.updateState(accessToken, detail.id, {
+        operationalStatus: nextStatus,
+      });
+      onUpdated?.(updated);
+      setFeedback('Estado operativo actualizado');
+    } catch {
+      setFeedback('No se pudo actualizar el estado operativo');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function markAsRead() {
+    if (!detail || !accessToken) return;
+    setBusyAction('leido');
+    setFeedback(null);
+    try {
+      const updated = await alertLogService.updateState(accessToken, detail.id, {
+        dispatchStatus: 'leido',
+      });
+      onUpdated?.(updated);
+      setFeedback('Alerta marcada como leida');
+    } catch {
+      setFeedback('No se pudo marcar la alerta como leida');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -81,6 +119,8 @@ export function AlertDetailModal({
           {detail ? (
             <>
               <View style={styles.grid}>
+                <Info label="Codigo" value={detail.alertCode} />
+                <Info label="Modulo" value={labelAlertModule(detail.sourceModule)} />
                 <Info label="Cliente" value={detail.clientName} />
                 <Info label="Pedido" value={detail.orderId ?? '-'} />
                 <Info label="Tipo" value={detail.alertType} />
@@ -89,8 +129,12 @@ export function AlertDetailModal({
                   <RiskBadge riskLevel={detail.riskLevel} />
                 </View>
                 <View style={styles.infoBlock}>
-                  <Text style={styles.infoLabel}>Estado</Text>
-                  <StatusBadge status={detail.status} />
+                  <Text style={styles.infoLabel}>Envio</Text>
+                  <StatusBadge status={detail.dispatchStatus} />
+                </View>
+                <View style={styles.infoBlock}>
+                  <Text style={styles.infoLabel}>Operacion</Text>
+                  <StatusBadge status={detail.operationalStatus} />
                 </View>
                 <View style={styles.infoBlock}>
                   <Text style={styles.infoLabel}>Probabilidad</Text>
@@ -99,28 +143,51 @@ export function AlertDetailModal({
               </View>
               <Info label="Modelo" value={detail.modelName} />
               <Info label="Factor principal" value={detail.mainFactor} />
-              <Info label="Recomendación" value={detail.recommendation} />
+              <Info label="Recomendacion" value={detail.recommendation} />
               <Info label="Mensaje" value={detail.message} />
+
+              <View style={styles.actionBlock}>
+                <Text style={styles.infoLabel}>Actualizar atencion</Text>
+                <View style={styles.actionRow}>
+                  {OPERATIONAL_ACTIONS.map((status) => (
+                    <Button
+                      key={status}
+                      label={status.replaceAll('_', ' ')}
+                      variant="secondary"
+                      onPress={() => void updateOperationalStatus(status)}
+                      disabled={busyAction !== null}
+                    />
+                  ))}
+                  <Button
+                    label="Marcar leida"
+                    variant="secondary"
+                    onPress={() => void markAsRead()}
+                    disabled={busyAction !== null || !['enviado', 'leido'].includes(detail.dispatchStatus)}
+                  />
+                </View>
+              </View>
+
               <View style={styles.sendBlock}>
-                <Text style={styles.infoLabel}>Teléfono de envío</Text>
+                <Text style={styles.infoLabel}>Telefono de envio</Text>
                 <View style={styles.sendRow}>
                   <InlineInput value={phone} onChangeText={setPhone} placeholder="51999999999" width={240} />
                   <Button
-                    label={sendingWhatsApp ? 'Enviando...' : 'Enviar por WhatsApp'}
+                    label={busyAction === 'whatsapp' ? 'Enviando...' : 'Enviar por WhatsApp'}
                     onPress={() => void sendByChannel('whatsapp')}
-                    disabled={sendingWhatsApp || sendingEmail}
+                    disabled={busyAction !== null}
                   />
                   <Button
-                    label={sendingEmail ? 'Enviando...' : 'Enviar por Correo'}
+                    label={busyAction === 'email' ? 'Enviando...' : 'Enviar por Correo'}
                     variant="secondary"
                     onPress={() => void sendByChannel('email')}
-                    disabled={sendingWhatsApp || sendingEmail}
+                    disabled={busyAction !== null}
                   />
                 </View>
                 {feedback ? <Text style={styles.feedbackText}>{feedback}</Text> : null}
               </View>
+
               <View style={styles.timeline}>
-                <Text style={styles.infoLabel}>Línea de tiempo</Text>
+                <Text style={styles.infoLabel}>Linea de tiempo</Text>
                 {detail.timeline.map((event) => (
                   <View key={`${event.event}-${event.timestamp}`} style={styles.timelineRow}>
                     <View style={styles.timelineDot} />
@@ -156,7 +223,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    maxWidth: 820,
+    maxWidth: 900,
     maxHeight: '92%',
   },
   header: {
@@ -196,6 +263,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 20,
   },
+  actionBlock: {
+    gap: 8,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
   timeline: {
     gap: 10,
   },
@@ -220,8 +295,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   timelineDot: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
     borderRadius: 999,
     backgroundColor: '#2563eb',
   },

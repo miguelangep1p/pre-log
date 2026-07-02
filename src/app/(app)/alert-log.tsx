@@ -6,18 +6,34 @@ import { ProbabilityBar } from '@/components/app/prediction/probability-bar';
 import { RiskBadge } from '@/components/app/prediction/risk-badge';
 import { StatusBadge } from '@/components/app/shared/status-badge';
 import { Button, Card, CardTitle, DataTable, EmptyState, FilterPill, InlineInput, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
-import { labelChannel, labelRiskLevel, labelStatus } from '@/lib/ui-labels';
+import { labelAlertModule, labelChannel, labelRiskLevel, labelStatus } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { alertLogService } from '@/services/alert-log.service';
-import { AlertDetail, AlertLog, AlertStatus, RiskLevel } from '@/types/contracts';
+import { AlertDetail, AlertLog, AlertModule, AlertOperationalStatus, AlertStatus, RiskLevel } from '@/types/contracts';
 
-const STATUS_FILTERS: Array<AlertStatus | 'todos'> = ['todos', 'generado', 'pendiente', 'enviado', 'fallido', 'leido'];
+const DISPATCH_FILTERS: Array<AlertStatus | 'todos'> = ['todos', 'pendiente', 'enviado', 'fallido', 'leido'];
+const OPERATIONAL_FILTERS: Array<AlertOperationalStatus | 'todos'> = [
+  'todos',
+  'nueva',
+  'en_revision',
+  'resuelta',
+  'cerrada',
+  'descartada',
+];
+const MODULE_FILTERS: Array<AlertModule | 'todos'> = [
+  'todos',
+  'lateDelivery',
+  'financialImpact',
+  'customerDeterioration',
+];
 const RISK_FILTERS: Array<RiskLevel | 'todos'> = ['todos', 'medium', 'high', 'critical'];
 
 export default function AlertLogScreen() {
   const { accessToken } = useSession();
   const [logs, setLogs] = useState<AlertLog[]>([]);
-  const [status, setStatus] = useState<AlertStatus | 'todos'>('todos');
+  const [dispatchStatus, setDispatchStatus] = useState<AlertStatus | 'todos'>('todos');
+  const [operationalStatus, setOperationalStatus] = useState<AlertOperationalStatus | 'todos'>('todos');
+  const [sourceModule, setSourceModule] = useState<AlertModule | 'todos'>('todos');
   const [riskLevel, setRiskLevel] = useState<RiskLevel | 'todos'>('todos');
   const [client, setClient] = useState('');
   const [detail, setDetail] = useState<AlertDetail | null>(null);
@@ -29,17 +45,25 @@ export default function AlertLogScreen() {
       if (!accessToken) return;
       setLoading(true);
       try {
-        setLogs(await alertLogService.getLogs(accessToken, { status, riskLevel, client }));
+        setLogs(
+          await alertLogService.getLogs(accessToken, {
+            dispatchStatus,
+            operationalStatus,
+            sourceModule,
+            riskLevel,
+            client,
+          }),
+        );
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar la bitácora');
+        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar la bitacora');
       } finally {
         setLoading(false);
       }
     }
 
     void load();
-  }, [accessToken, status, riskLevel, client]);
+  }, [accessToken, dispatchStatus, operationalStatus, sourceModule, riskLevel, client]);
 
   async function openDetail(id: string) {
     if (!accessToken) return;
@@ -49,7 +73,7 @@ export default function AlertLogScreen() {
   if (loading) {
     return (
       <PageScroll>
-        <LoadingCard label="Cargando bitácora..." />
+        <LoadingCard label="Cargando bitacora..." />
       </PageScroll>
     );
   }
@@ -57,7 +81,7 @@ export default function AlertLogScreen() {
   if (error) {
     return (
       <PageScroll>
-        <EmptyState title="Bitácora no disponible" description={error} />
+        <EmptyState title="Bitacora no disponible" description={error} />
       </PageScroll>
     );
   }
@@ -65,23 +89,63 @@ export default function AlertLogScreen() {
   return (
     <PageScroll>
       <PageHeader
-        eyebrow="Automatización"
-        title="Bitácora de alertas"
-        description="Registro trazable de alertas generadas por el sistema predictivo."
+        eyebrow="Automatizacion"
+        title="Bitacora de alertas"
+        description="Registro central de alertas, notificaciones y atencion operativa por modulo."
       />
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <StatCard label="Alertas enviadas" value={logs.filter((log) => log.status === 'enviado').length.toString()} accent="#16a34a" detail="Filtro actual" />
-        <StatCard label="Fallidas" value={logs.filter((log) => log.status === 'fallido').length.toString()} accent="#dc2626" detail="Requiere acción" />
-        <StatCard label="Leídas" value={logs.filter((log) => log.status === 'leido').length.toString()} accent="#2563eb" detail="Confirmadas" />
-        <StatCard label="Críticas" value={logs.filter((log) => log.riskLevel === 'critical').length.toString()} accent="#f97316" detail="Prioridad" />
+        <StatCard
+          label="Pendientes de envio"
+          value={logs.filter((log) => log.dispatchStatus === 'pendiente').length.toString()}
+          accent="#f59e0b"
+          detail="Filtro actual"
+        />
+        <StatCard
+          label="En revision"
+          value={logs.filter((log) => log.operationalStatus === 'en_revision').length.toString()}
+          accent="#2563eb"
+          detail="Seguimiento"
+        />
+        <StatCard
+          label="Resueltas"
+          value={logs.filter((log) => log.operationalStatus === 'resuelta').length.toString()}
+          accent="#16a34a"
+          detail="Historico"
+        />
+        <StatCard
+          label="Criticas"
+          value={logs.filter((log) => log.riskLevel === 'critical').length.toString()}
+          accent="#dc2626"
+          detail="Prioridad"
+        />
       </View>
 
       <Card>
         <CardTitle>Filtros</CardTitle>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          {STATUS_FILTERS.map((item) => (
-            <FilterPill key={item} label={labelStatus(item)} active={status === item} onPress={() => setStatus(item)} />
+          {MODULE_FILTERS.map((item) => (
+            <FilterPill
+              key={item}
+              label={item === 'todos' ? 'Todos' : labelAlertModule(item)}
+              active={sourceModule === item}
+              onPress={() => setSourceModule(item)}
+            />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {DISPATCH_FILTERS.map((item) => (
+            <FilterPill key={item} label={labelStatus(item)} active={dispatchStatus === item} onPress={() => setDispatchStatus(item)} />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {OPERATIONAL_FILTERS.map((item) => (
+            <FilterPill
+              key={item}
+              label={labelStatus(item)}
+              active={operationalStatus === item}
+              onPress={() => setOperationalStatus(item)}
+            />
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -98,33 +162,33 @@ export default function AlertLogScreen() {
           <EmptyState title="Sin alertas" description="No hay registros para los filtros seleccionados." />
         ) : (
           <DataTable
-            columns={['ID', 'Cliente', 'Pedido', 'Tipo', 'Riesgo', 'Probabilidad', 'Medio', 'Fecha', 'Estado', 'Acción']}
+            columns={['Codigo', 'Modulo', 'Cliente', 'Pedido', 'Riesgo', 'Prob.', 'Canal', 'Envio', 'Operacion', 'Accion']}
             rows={logs.map((log) => [
-              log.id,
+              log.alertCode,
+              labelAlertModule(log.sourceModule),
               log.clientName,
               log.orderId ?? '-',
-              log.alertType,
               <RiskBadge riskLevel={log.riskLevel} />,
               <ProbabilityBar value={log.probability} />,
-              log.channel ? labelChannel(log.channel) : '-',
-              new Date(log.createdAt).toLocaleString(),
-              <StatusBadge status={log.status} />,
+              labelChannel(log.channel),
+              <StatusBadge status={log.dispatchStatus} />,
+              <StatusBadge status={log.operationalStatus} />,
               <Button label="Ver detalle" variant="secondary" onPress={() => void openDetail(log.id)} />,
             ])}
           />
         )}
       </Card>
 
-      <Text style={{ color: '#64748b' }}>Mostrando {logs.length} alertas ordenadas de más reciente a más antigua.</Text>
+      <Text style={{ color: '#64748b' }}>
+        Mostrando {logs.length} alertas ordenadas por actividad reciente.
+      </Text>
       <AlertDetailModal
         detail={detail}
         visible={Boolean(detail)}
         onClose={() => setDetail(null)}
         onUpdated={(updated) => {
           setDetail(updated);
-          setLogs((current) =>
-            current.map((log) => (log.id === updated.id ? { ...log, status: updated.status } : log)),
-          );
+          setLogs((current) => current.map((log) => (log.id === updated.id ? { ...log, ...updated } : log)));
         }}
       />
     </PageScroll>

@@ -1,7 +1,9 @@
-import { AlertStatus, RiskLevel } from '@/types/contracts';
+import { AlertModule, AlertOperationalStatus, AlertStatus, RiskLevel } from '@/types/contracts';
 
 export interface AlertLogQueryPayload {
-  status?: AlertStatus | 'todos';
+  dispatchStatus?: AlertStatus | 'todos';
+  operationalStatus?: AlertOperationalStatus | 'todos';
+  sourceModule?: AlertModule | 'todos';
   riskLevel?: RiskLevel | 'todos';
   alertType?: string;
   client?: string;
@@ -10,4 +12,9 @@ export interface AlertLogQueryPayload {
 export interface AlertDispatchPayload {
   channel: 'email' | 'whatsapp';
   phone?: string;
+}
+
+export interface UpdateAlertStatePayload {
+  dispatchStatus?: 'leido';
+  operationalStatus?: AlertOperationalStatus;
 }

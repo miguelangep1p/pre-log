@@ -1,8 +1,6 @@
 import { alertsLogApi } from '@/api/alerts-log/client';
-import { AlertDispatchPayload } from '@/api/alerts-log/payloads';
+import { AlertDispatchPayload, AlertLogQueryPayload, UpdateAlertStatePayload } from '@/api/alerts-log/payloads';
 import { AlertDetail, AlertDispatchResponse, AlertLog } from '@/types/contracts';
-
-import { AlertLogQueryPayload } from '@/api/alerts-log/payloads';
 
 export const alertLogService = {
   getLogs: (accessToken: string, query?: AlertLogQueryPayload) =>
@@ -11,4 +9,6 @@ export const alertLogService = {
     alertsLogApi.getDetail(accessToken, id).then((response) => response.data),
   dispatch: (accessToken: string, id: string, payload: AlertDispatchPayload): Promise<AlertDispatchResponse> =>
     alertsLogApi.dispatch(accessToken, id, payload).then((response) => response.data),
+  updateState: (accessToken: string, id: string, payload: UpdateAlertStatePayload): Promise<AlertDetail> =>
+    alertsLogApi.updateState(accessToken, id, payload).then((response) => response.data),
 };
