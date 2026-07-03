@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
   ViewStyle,
-} from 'react-native';
+} from "react-native";
 
 export function PageScroll({ children }: PropsWithChildren) {
   return (
@@ -55,21 +55,21 @@ export function CardTitle({ children }: PropsWithChildren) {
 
 export function Badge({
   label,
-  tone = 'slate',
+  tone = "slate",
 }: {
   label: string;
-  tone?: 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'purple';
+  tone?: "slate" | "blue" | "green" | "amber" | "red" | "purple";
 }) {
   const toneStyle =
-    tone === 'blue'
+    tone === "blue"
       ? styles.badgeBlue
-      : tone === 'green'
+      : tone === "green"
         ? styles.badgeGreen
-        : tone === 'amber'
+        : tone === "amber"
           ? styles.badgeAmber
-          : tone === 'red'
+          : tone === "red"
             ? styles.badgeRed
-            : tone === 'purple'
+            : tone === "purple"
               ? styles.badgePurple
               : styles.badgeSlate;
 
@@ -94,10 +94,14 @@ export function StatCard({
   return (
     <Card style={[styles.statCard, { borderColor: `${accent}22` }]}>
       <View style={styles.statTopRow}>
-        <View style={[styles.statIconBlock, { backgroundColor: `${accent}18` }]}>
+        <View
+          style={[styles.statIconBlock, { backgroundColor: `${accent}18` }]}
+        >
           <View style={[styles.statIconDot, { backgroundColor: accent }]} />
         </View>
-        {detail ? <Text style={[styles.statDetail, { color: accent }]}>{detail}</Text> : null}
+        {detail ? (
+          <Text style={[styles.statDetail, { color: accent }]}>{detail}</Text>
+        ) : null}
       </View>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={styles.statValue}>{value}</Text>
@@ -109,17 +113,17 @@ export function Button({
   label,
   onPress,
   disabled,
-  variant = 'primary',
+  variant = "primary",
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: "primary" | "secondary" | "danger";
 }) {
   const variantStyle =
-    variant === 'secondary'
+    variant === "secondary"
       ? styles.buttonSecondary
-      : variant === 'danger'
+      : variant === "danger"
         ? styles.buttonDanger
         : styles.buttonPrimary;
 
@@ -133,7 +137,8 @@ export function Button({
         variantStyle,
         disabled && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
-      ]}>
+      ]}
+    >
       <Text style={styles.buttonLabel}>{label}</Text>
     </Pressable>
   );
@@ -151,8 +156,16 @@ export function FilterPill({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.filterPill, active ? styles.filterPillActive : styles.filterPillIdle]}>
-      <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>{label}</Text>
+      style={[
+        styles.filterPill,
+        active ? styles.filterPillActive : styles.filterPillIdle,
+      ]}
+    >
+      <Text
+        style={[styles.filterPillText, active && styles.filterPillTextActive]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -194,7 +207,11 @@ export function EmptyState({
   );
 }
 
-export function LoadingCard({ label = 'Cargando datos...' }: { label?: string }) {
+export function LoadingCard({
+  label = "Cargando datos...",
+}: {
+  label?: string;
+}) {
   return (
     <Card style={styles.loadingCard}>
       <ActivityIndicator color="#2563eb" />
@@ -249,11 +266,14 @@ export function DataTable({
   rowBackgrounds?: Array<string | undefined>;
 }) {
   return (
-    <ScrollView horizontal>
+    <ScrollView horizontal contentContainerStyle={styles.tableScrollContent}>
       <View style={styles.table}>
         <View style={styles.tableHeader}>
           {columns.map((column) => (
-            <Text key={column} style={[styles.tableCell, styles.tableHeaderCell]}>
+            <Text
+              key={column}
+              style={[styles.tableCell, styles.tableHeaderCell]}
+            >
               {column}
             </Text>
           ))}
@@ -264,11 +284,17 @@ export function DataTable({
             style={[
               styles.tableRow,
               rowIndex % 2 === 1 && styles.tableRowAlternate,
-              rowBackgrounds?.[rowIndex] ? { backgroundColor: rowBackgrounds[rowIndex] } : null,
-            ]}>
+              rowBackgrounds?.[rowIndex]
+                ? { backgroundColor: rowBackgrounds[rowIndex] }
+                : null,
+            ]}
+          >
             {row.map((cell, cellIndex) => (
-              <View key={`cell-${rowIndex}-${cellIndex}`} style={styles.tableCell}>
-                {typeof cell === 'string' || typeof cell === 'number' ? (
+              <View
+                key={`cell-${rowIndex}-${cellIndex}`}
+                style={styles.tableCell}
+              >
+                {typeof cell === "string" || typeof cell === "number" ? (
                   <Text style={styles.tableText}>{cell}</Text>
                 ) : (
                   cell
@@ -285,52 +311,52 @@ export function DataTable({
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: "#f8fafc",
   },
   pageContent: {
     padding: 24,
   },
   pageInner: {
-    width: '100%',
+    width: "100%",
     maxWidth: 1320,
-    alignSelf: 'center',
+    alignSelf: "center",
     gap: 20,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     gap: 12,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   headerText: {
     gap: 6,
     maxWidth: 720,
   },
   eyebrow: {
-    color: '#2563eb',
+    color: "#2563eb",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 1,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   pageTitle: {
     fontSize: 32,
-    fontWeight: '800',
-    color: '#0f172a',
+    fontWeight: "800",
+    color: "#0f172a",
   },
   pageDescription: {
     fontSize: 14,
-    color: '#475569',
+    color: "#475569",
   },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: "#e2e8f0",
     borderRadius: 22,
     padding: 20,
     gap: 12,
-    shadowColor: '#0f172a',
+    shadowColor: "#0f172a",
     shadowOpacity: 0.07,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
@@ -338,24 +364,24 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 20,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: "700",
+    color: "#0f172a",
   },
   statCard: {
     minWidth: 180,
     flex: 1,
   },
   statTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   statIconBlock: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   statIconDot: {
     width: 14,
@@ -363,17 +389,17 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statDetail: {
-    fontWeight: '700',
+    fontWeight: "700",
     fontSize: 12,
   },
   statLabel: {
     fontSize: 13,
-    color: '#475569',
+    color: "#475569",
   },
   statValue: {
     fontSize: 30,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: "700",
+    color: "#0f172a",
   },
   button: {
     paddingVertical: 12,
@@ -381,13 +407,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   buttonPrimary: {
-    backgroundColor: '#2563eb',
+    backgroundColor: "#2563eb",
   },
   buttonSecondary: {
-    backgroundColor: '#e2e8f0',
+    backgroundColor: "#e2e8f0",
   },
   buttonDanger: {
-    backgroundColor: '#dc2626',
+    backgroundColor: "#dc2626",
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -396,8 +422,8 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
   buttonLabel: {
-    color: '#ffffff',
-    fontWeight: '700',
+    color: "#ffffff",
+    fontWeight: "700",
   },
   filterPill: {
     paddingVertical: 8,
@@ -406,50 +432,50 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   filterPillActive: {
-    backgroundColor: '#dbeafe',
-    borderColor: '#60a5fa',
+    backgroundColor: "#dbeafe",
+    borderColor: "#60a5fa",
   },
   filterPillIdle: {
-    backgroundColor: '#f8fafc',
-    borderColor: '#cbd5e1',
+    backgroundColor: "#f8fafc",
+    borderColor: "#cbd5e1",
   },
   filterPillText: {
-    color: '#1f2937',
+    color: "#1f2937",
     fontSize: 13,
   },
   filterPillTextActive: {
-    fontWeight: '700',
-    color: '#1d4ed8',
+    fontWeight: "700",
+    color: "#1d4ed8",
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
+    borderColor: "#cbd5e1",
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    color: '#0f172a',
+    color: "#0f172a",
   },
   emptyState: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 36,
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: "700",
+    color: "#0f172a",
   },
   emptyDescription: {
-    color: '#475569',
-    textAlign: 'center',
+    color: "#475569",
+    textAlign: "center",
     maxWidth: 480,
   },
   loadingCard: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 32,
   },
   loadingLabel: {
-    color: '#475569',
+    color: "#475569",
   },
   barList: {
     gap: 12,
@@ -458,97 +484,102 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   barRowText: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     gap: 12,
   },
   barLabel: {
-    color: '#1f2937',
-    fontWeight: '600',
+    color: "#1f2937",
+    fontWeight: "600",
     flex: 1,
   },
   barValue: {
-    color: '#0f172a',
-    fontWeight: '700',
+    color: "#0f172a",
+    fontWeight: "700",
   },
   barTrack: {
     height: 10,
-    backgroundColor: '#e5e7eb',
+    backgroundColor: "#e5e7eb",
     borderRadius: 999,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   barFill: {
     height: 10,
     borderRadius: 999,
   },
+  tableScrollContent: {
+    flexGrow: 1,
+  },
   table: {
-    minWidth: 880,
+    width: "100%",
+    minWidth: "100%",
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: "#e2e8f0",
     borderRadius: 18,
-    overflow: 'hidden',
-    backgroundColor: '#ffffff',
+    overflow: "hidden",
+    backgroundColor: "#ffffff",
   },
   tableHeader: {
-    flexDirection: 'row',
-    backgroundColor: '#f8fafc',
+    flexDirection: "row",
+    backgroundColor: "#f8fafc",
   },
   tableRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: "#e2e8f0",
   },
   tableRowAlternate: {
-    backgroundColor: '#fcfdff',
+    backgroundColor: "#fcfdff",
   },
   tableCell: {
+    flex: 1,
     minWidth: 120,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   tableHeaderCell: {
-    fontWeight: '700',
-    color: '#0f172a',
+    fontWeight: "700",
+    color: "#0f172a",
   },
   tableText: {
-    color: '#1f2937',
+    color: "#1f2937",
     fontSize: 13,
   },
   badge: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 999,
     borderWidth: 1,
   },
   badgeSlate: {
-    backgroundColor: '#f1f5f9',
-    borderColor: '#cbd5e1',
+    backgroundColor: "#f1f5f9",
+    borderColor: "#cbd5e1",
   },
   badgeBlue: {
-    backgroundColor: '#dbeafe',
-    borderColor: '#93c5fd',
+    backgroundColor: "#dbeafe",
+    borderColor: "#93c5fd",
   },
   badgeGreen: {
-    backgroundColor: '#dcfce7',
-    borderColor: '#86efac',
+    backgroundColor: "#dcfce7",
+    borderColor: "#86efac",
   },
   badgeAmber: {
-    backgroundColor: '#fef3c7',
-    borderColor: '#fcd34d',
+    backgroundColor: "#fef3c7",
+    borderColor: "#fcd34d",
   },
   badgeRed: {
-    backgroundColor: '#fee2e2',
-    borderColor: '#fca5a5',
+    backgroundColor: "#fee2e2",
+    borderColor: "#fca5a5",
   },
   badgePurple: {
-    backgroundColor: '#ede9fe',
-    borderColor: '#c4b5fd',
+    backgroundColor: "#ede9fe",
+    borderColor: "#c4b5fd",
   },
   badgeText: {
-    color: '#0f172a',
+    color: "#0f172a",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 });
