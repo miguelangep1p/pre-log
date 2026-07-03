@@ -10,6 +10,7 @@ import { LateDeliveryResponse } from '@/types/contracts';
 
 const CACHE_ENDPOINT = 'late-delivery';
 const SEARCH_DEBOUNCE_MS = 300;
+const AUTO_REFRESH_MS = 15000;
 
 export default function LateDeliveryScreen() {
   const { accessToken } = useSession();
@@ -50,13 +51,20 @@ export default function LateDeliveryScreen() {
         setAnalyticsCache(cacheKey, next.data);
         setError(null);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el analisis de entrega tardia');
+        if (!response) {
+          setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el analisis de entrega tardia');
+        }
       } finally {
         setLoading(false);
       }
     }
 
     void load();
+    const timer = setInterval(() => {
+      void load();
+    }, AUTO_REFRESH_MS);
+
+    return () => clearInterval(timer);
   }, [accessToken, risk, debouncedSearch, cacheKey]);
 
   if (loading) {

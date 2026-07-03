@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusBadge } from '@/components/app/shared/status-badge';
 import { Button, Card, CardTitle, DataTable, EmptyState, FilterPill, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { labelFrequency, labelStatus } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { automationService } from '@/services/automation.service';
 import { AutomationConfig, AutomationExecution } from '@/types/contracts';
 
 const FLOW = ['BD externa', 'ETL', 'CSV', 'Bucket', 'Modelos', 'Dashboard'];
+const AUTO_REFRESH_MS = 10000;
 
 export default function AutomationScreen() {
   const { accessToken } = useSession();
@@ -18,9 +20,11 @@ export default function AutomationScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  async function load(showLoading = false) {
     if (!accessToken) return;
-    setLoading(true);
+    if (showLoading) {
+      setLoading(true);
+    }
     try {
       const [nextConfig, nextHistory] = await Promise.all([
         automationService.getConfig(accessToken),
@@ -32,13 +36,17 @@ export default function AutomationScreen() {
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar la automatización');
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      }
     }
   }
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [accessToken]);
+
+  useAutoRefresh(() => load(false), AUTO_REFRESH_MS, Boolean(accessToken));
 
   async function patchConfig(patch: Partial<AutomationConfig>) {
     if (!accessToken || !config) return;
@@ -51,7 +59,7 @@ export default function AutomationScreen() {
     setBusy(true);
     try {
       await automationService.runNow(accessToken);
-      await load();
+      await load(false);
     } finally {
       setBusy(false);
     }

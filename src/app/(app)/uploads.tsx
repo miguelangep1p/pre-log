@@ -3,10 +3,12 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { datasetsApi } from '@/api/datasets/client';
 import { Badge, Button, Card, CardTitle, DataTable, EmptyState, LoadingCard, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { clearAnalyticsSessionCache } from '@/lib/analytics-session-cache';
 import { useSession } from '@/providers/session-provider';
 import { DatasetMetadata, DatasetValidationResult, UploadManifestEntry } from '@/types/contracts';
 
+const AUTO_REFRESH_MS = 15000;
 const FILE_NAME_REGEX =
   /^(?<dataset>[a-z0-9_-]+)_(?<year>20\d{2})(?:-(?<month>0[1-9]|1[0-2]))?\.(?<ext>csv|xlsx)$/i;
 
@@ -65,18 +67,27 @@ export default function UploadsScreen() {
     void load();
   }, [accessToken]);
 
-  async function refresh() {
+  async function refresh(showError = false) {
     if (!accessToken) {
       return;
     }
 
-    const [nextDataset, nextUploads] = await Promise.all([
-      datasetsApi.current(accessToken),
-      datasetsApi.uploads(accessToken),
-    ]);
-    setDataset(nextDataset.data);
-    setUploads(nextUploads.data);
+    try {
+      const [nextDataset, nextUploads] = await Promise.all([
+        datasetsApi.current(accessToken),
+        datasetsApi.uploads(accessToken),
+      ]);
+      setDataset(nextDataset.data);
+      setUploads(nextUploads.data);
+      setError(null);
+    } catch (loadError) {
+      if (showError || !dataset) {
+        setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar las cargas');
+      }
+    }
   }
+
+  useAutoRefresh(() => refresh(false), AUTO_REFRESH_MS, Boolean(accessToken));
 
   async function submitUpload() {
     if (!accessToken || !selectedFile) {
@@ -89,7 +100,7 @@ export default function UploadsScreen() {
       setResult(nextResult.data);
       setError(null);
       clearAnalyticsSessionCache();
-      await refresh();
+      await refresh(true);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Error al subir el archivo');
     } finally {

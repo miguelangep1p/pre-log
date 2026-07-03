@@ -6,10 +6,13 @@ import { datasetsApi } from '@/api/datasets/client';
 import { WorldGlobe } from '@/components/app/dashboard/world-globe';
 import { PredictivePrioritizationCard } from '@/components/app/prediction/predictive-prioritization-card';
 import { Card, CardTitle, EmptyState, LoadingCard, MetricBarList, PageHeader, PageScroll, StatCard } from '@/components/app/ui';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { formatCompactCurrency, formatCurrency, formatShare } from '@/lib/format-currency';
 import { MODULE_LABELS } from '@/lib/ui-labels';
 import { useSession } from '@/providers/session-provider';
 import { DashboardResponse, DatasetMetadata, LateDeliveryResponse } from '@/types/contracts';
+
+const AUTO_REFRESH_MS = 15000;
 
 export default function DashboardScreen() {
   const { accessToken } = useSession();
@@ -19,32 +22,41 @@ export default function DashboardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function load() {
-      if (!accessToken) {
-        return;
-      }
+  async function load(showLoading = false) {
+    if (!accessToken) {
+      return;
+    }
 
+    if (showLoading) {
       setLoading(true);
-      try {
-        const [nextDashboard, nextDataset, nextLateDelivery] = await Promise.all([
-          analyticsApi.dashboard(accessToken),
-          datasetsApi.current(accessToken),
-          analyticsApi.lateDelivery(accessToken),
-        ]);
-        setDashboard(nextDashboard.data);
-        setDataset(nextDataset.data);
-        setLateDelivery(nextLateDelivery.data);
-        setError(null);
-      } catch (loadError) {
+    }
+
+    try {
+      const [nextDashboard, nextDataset, nextLateDelivery] = await Promise.all([
+        analyticsApi.dashboard(accessToken),
+        datasetsApi.current(accessToken),
+        analyticsApi.lateDelivery(accessToken),
+      ]);
+      setDashboard(nextDashboard.data);
+      setDataset(nextDataset.data);
+      setLateDelivery(nextLateDelivery.data);
+      setError(null);
+    } catch (loadError) {
+      if (showLoading || !dashboard || !dataset || !lateDelivery) {
         setError(loadError instanceof Error ? loadError.message : 'No se pudo cargar el panel');
-      } finally {
+      }
+    } finally {
+      if (showLoading) {
         setLoading(false);
       }
     }
+  }
 
-    void load();
+  useEffect(() => {
+    void load(true);
   }, [accessToken]);
+
+  useAutoRefresh(() => load(false), AUTO_REFRESH_MS, Boolean(accessToken));
 
   if (loading) {
     return (

@@ -24,6 +24,7 @@ import { useSession } from "@/providers/session-provider";
 import { CustomerDeteriorationResponse } from "@/types/contracts";
 
 const CACHE_ENDPOINT = "customer-deterioration";
+const AUTO_REFRESH_MS = 15000;
 
 export default function CustomerDeteriorationScreen() {
   const { accessToken } = useSession();
@@ -60,17 +61,24 @@ export default function CustomerDeteriorationScreen() {
         setAnalyticsCache(cacheKey, next.data);
         setError(null);
       } catch (loadError) {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "No se pudo cargar el analisis de clientes",
-        );
+        if (!response) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "No se pudo cargar el analisis de clientes",
+          );
+        }
       } finally {
         setLoading(false);
       }
     }
 
     void load();
+    const timer = setInterval(() => {
+      void load();
+    }, AUTO_REFRESH_MS);
+
+    return () => clearInterval(timer);
   }, [accessToken, status, cacheKey]);
 
   if (loading) {
