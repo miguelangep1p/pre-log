@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'analyst' | 'viewer';
+export type UserRole = "admin" | "analyst" | "viewer";
 
 export interface AuthenticatedUser {
   sub: string;
@@ -51,7 +51,7 @@ export interface OrderPreview {
   availability: OrderAvailability;
 }
 
-export type StorageStatus = 'stored' | 'failed';
+export type StorageStatus = "stored" | "failed";
 
 export interface DatasetValidationResult {
   uploadId: string;
@@ -110,7 +110,7 @@ export interface DashboardGlobePoint {
   region: string | null;
   latitude: number;
   longitude: number;
-  source: 'ship' | 'region';
+  source: "ship" | "region";
   weight: number;
   lateDeliveryRisk: number | null;
 }
@@ -150,7 +150,7 @@ export interface LateDeliveryResponse {
     daysReal: number | null;
     daysScheduled: number | null;
     difference: number;
-    riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
+    riskLevel: "HIGH" | "MEDIUM" | "LOW";
     completeness: number;
     availability: OrderAvailability;
   }>;
@@ -170,7 +170,7 @@ export interface FinancialImpactResponse {
   chartData: Array<{
     x: number;
     y: number;
-    impact: 'Alto' | 'Medio' | 'Bajo';
+    impact: "Alto" | "Medio" | "Bajo";
     orderId: string;
   }>;
   filters: {
@@ -182,9 +182,9 @@ export interface FinancialImpactResponse {
     benefit: number | null;
     profit: number | null;
     profitabilityRatio: number;
-    impact: 'Alto' | 'Medio' | 'Bajo';
+    impact: "Alto" | "Medio" | "Bajo";
     potentialLoss: number;
-    riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
+    riskLevel: "HIGH" | "MEDIUM" | "LOW";
     shippingMode: string | null;
     critical: boolean;
     completeness: number;
@@ -214,7 +214,7 @@ export interface CustomerDeteriorationResponse {
     totalOrders: number;
     accumulatedDelays: number;
     purchaseFrequency: number;
-    status: 'En Deterioro' | 'En Riesgo' | 'Estable';
+    status: "En Deterioro" | "En Riesgo" | "Estable";
   }>;
   pagination: {
     page: number;
@@ -223,17 +223,20 @@ export interface CustomerDeteriorationResponse {
   };
 }
 
-export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
-export type AlertChannel = 'whatsapp' | 'email' | 'both';
-export type AlertModule = 'lateDelivery' | 'financialImpact' | 'customerDeterioration';
-export type AlertStatus = 'pendiente' | 'enviado' | 'fallido' | 'leido';
-export type AlertOperationalStatus = 'nueva' | 'en_revision' | 'resuelta' | 'cerrada' | 'descartada';
-export type AutomationStatus = 'exitosa' | 'fallida' | 'pendiente' | 'en_proceso';
+export type RiskLevel = "low" | "medium" | "high" | "critical";
+export type AlertChannel = "whatsapp" | "email" | "both";
+export type AlertModule =
+  "lateDelivery" | "financialImpact" | "customerDeterioration";
+export type AlertStatus = "pendiente" | "enviado" | "fallido" | "leido";
+export type AlertOperationalStatus =
+  "nueva" | "en_revision" | "resuelta" | "cerrada" | "descartada";
+export type AutomationStatus =
+  "exitosa" | "fallida" | "pendiente" | "en_proceso";
 
 export interface PredictionResult {
   id: string;
   modelName: string;
-  targetType: 'order' | 'client' | 'financial';
+  targetType: "order" | "client" | "financial";
   targetId: string;
   clientName: string;
   orderId?: string;
@@ -244,9 +247,53 @@ export interface PredictionResult {
   createdAt: string;
 }
 
+export interface CustomerRetentionRecommendationResponse {
+  customerId: string;
+  clientName: string;
+  segment: string | null;
+  generatedAt: string;
+  riskPrediction: {
+    modelName: string | null;
+    probability: number | null;
+    riskLevel: RiskLevel | null;
+    mainFactor: string | null;
+    baseRecommendation: string | null;
+  };
+  snapshot: {
+    totalOrders: number;
+    delayedOrders: number;
+    delayedOrdersPercentage: number;
+    accumulatedDelays: number;
+    averageDaysBetweenOrders: number | null;
+    daysSinceLastOrder: number | null;
+    lastOrderDate: string | null;
+    totalSales: number;
+    averageSales: number;
+    averageProfitPerOrder: number;
+    averageDelayGapDays: number | null;
+    salesFromDelayedOrders: number;
+  };
+  recentOrders: Array<{
+    orderId: string;
+    orderDate: string | null;
+    shippingMode: string | null;
+    orderRegion: string | null;
+    market: string | null;
+    sales: number | null;
+    orderProfitPerOrder: number | null;
+    lateDeliveryRisk: number | null;
+    delayGapDays: number | null;
+  }>;
+  summary: string;
+  recommendedActions: string[];
+  serviceFocus: string[];
+  retentionPriority: RiskLevel;
+  rationale: string;
+}
+
 export interface AutomationConfig {
   active: boolean;
-  frequency: 'diaria' | 'semanal' | 'personalizada';
+  frequency: "diaria" | "semanal" | "personalizada";
   scheduledTime: string;
   customCron?: string;
   keepManualUpload: boolean;
@@ -258,7 +305,7 @@ export interface AutomationConfig {
 export interface AutomationExecution {
   id: string;
   executedAt: string;
-  type: 'automatica' | 'manual';
+  type: "automatica" | "manual";
   status: AutomationStatus;
   processedRecords: number;
   filename: string;
@@ -280,8 +327,8 @@ export interface AlertConfig {
   description: string;
   active: boolean;
   channel: AlertChannel;
-  riskThreshold: Exclude<RiskLevel, 'low'>;
-  frequency: 'inmediata' | 'diaria' | 'por_lote';
+  riskThreshold: Exclude<RiskLevel, "low">;
+  frequency: "inmediata" | "diaria" | "por_lote";
   template: AlertTemplate;
   updatedAt: string;
 }
@@ -356,11 +403,11 @@ export interface AlertDetail extends AlertLog {
 }
 
 export interface AlertLogFilters {
-  dispatchStatus?: AlertStatus | 'todos';
-  operationalStatus?: AlertOperationalStatus | 'todos';
-  sourceModule?: AlertModule | 'todos';
+  dispatchStatus?: AlertStatus | "todos";
+  operationalStatus?: AlertOperationalStatus | "todos";
+  sourceModule?: AlertModule | "todos";
   alertType?: string;
-  riskLevel?: RiskLevel | 'todos';
+  riskLevel?: RiskLevel | "todos";
   client?: string;
 }
 
